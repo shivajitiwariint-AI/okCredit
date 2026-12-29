@@ -271,6 +271,16 @@ export function TransactionFields({ party, modal, setModal, contacts = [] }) {
           Remove existing attachment
         </label>
       )}
+      <button
+        type="button"
+        className="expand-btn"
+        onClick={() => setModal({ ...modal, _showExtra: !modal._showExtra })}
+        style={{ width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", padding: "4px 0", color: "#5143b2", fontSize: "13px" }}
+      >
+        {modal._showExtra ? "Hide additional details" : "Show additional details (payment source, allocation, cheque)"}
+      </button>
+      {modal._showExtra && (
+        <>
       <div className="entry-fields">
         <label>
           Payment Source
@@ -377,6 +387,8 @@ export function TransactionFields({ party, modal, setModal, contacts = [] }) {
             </select>
           </label>
         </div>
+      )}
+        </>
       )}
       <div className="projection row spread wrap">
         Balance after transaction

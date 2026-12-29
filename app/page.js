@@ -75,6 +75,7 @@ export default function Home() {
   const [selected, setSelected] = useState(null);
 const [modal, setModal] = useState(null);
 const [showDetails, setShowDetails] = useState(false);
+const [showOpening, setShowOpening] = useState(false);
 const [user, setUser] = useState(null);
 
   async function load() {
@@ -249,6 +250,7 @@ const [user, setUser] = useState(null);
   function party(x) {
     setError("");
     setShowDetails(false);
+    setShowOpening(false);
     setModal({
       mode: "party",
       id: x?.id,
@@ -265,6 +267,10 @@ const [user, setUser] = useState(null);
       pin_code: x?.pin_code || "",
       gst_number: x?.gst_number || "",
       notes: x?.notes || "",
+      openingType: x?.openingType || "none",
+      openingAmount: x?.openingAmount || "",
+      openingDate: x?.openingDate || "",
+      openingNote: x?.openingNote || "",
     });
   }
 
@@ -1336,6 +1342,62 @@ const [user, setUser] = useState(null);
                             rows={3}
                           />
                         </label>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="expand-btn"
+                      onClick={() => setShowOpening((s) => !s)}
+                    >
+                      {showOpening ? "Hide opening balance" : "Add opening balance (optional)"}
+                    </button>
+                    {showOpening && (
+                      <>
+                        <label>
+                          Opening Balance Type
+                          <select
+                            value={modal.openingType || "none"}
+                            onChange={(e) => setModal({ ...modal, openingType: e.target.value })}
+                          >
+                            <option value="none">No Opening Balance</option>
+                            <option value="receivable">You will receive (Party owes you)</option>
+                            <option value="payable">You will pay (You owe party)</option>
+                          </select>
+                        </label>
+                        {modal.openingType && modal.openingType !== "none" && (
+                          <>
+                            <label>
+                              Opening Amount (₹)
+                              <input
+                                value={modal.openingAmount || ""}
+                                onChange={(e) => setModal({ ...modal, openingAmount: e.target.value })}
+                                inputMode="decimal"
+                                placeholder="0.00"
+                                maxLength={12}
+                              />
+                            </label>
+                            <label>
+                              Opening Balance Date
+                              <input
+                                value={modal.openingDate || today()}
+                                onChange={(e) => setModal({ ...modal, openingDate: e.target.value })}
+                                type="date"
+                                min="1000-01-01"
+                                max="9999-12-31"
+                              />
+                            </label>
+                            <label className="full">
+                              Opening Balance Note
+                              <textarea
+                                value={modal.openingNote || ""}
+                                onChange={(e) => setModal({ ...modal, openingNote: e.target.value })}
+                                maxLength={500}
+                                rows={2}
+                                placeholder="Reason for opening balance"
+                              />
+                            </label>
+                          </>
+                        )}
                       </>
                     )}
                   </>

@@ -176,10 +176,18 @@
 }
 .entry-dialog {
   width: min(580px, 95vw);
-  max-height: 94dvh;
+  max-height: 70dvh;
+  overflow-y: auto;
+  margin: 5vh auto;
 }
 .entry-dialog .stack {
   gap: 13px;
+}
+.entry-dialog .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
 }
 .entry-context,
 .entry-fields {
@@ -586,7 +594,7 @@ body:has(dialog[open]) {
 }
 .entry-dialog .form-actions {
   position: sticky;
-  bottom: -26px;
+  bottom: 0;
   background: white;
   padding-bottom: 12px;
   border-top: 1px solid var(--l);
