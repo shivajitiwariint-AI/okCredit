@@ -801,7 +801,7 @@ const [user, setUser] = useState(null);
                 <div className="funds-bar box pad">
                   <div className="row spread wrap">
                     <div>
-                      <small>Net funds held</small>
+                      <small>Net cash movement</small>
                       <strong>{money(held)}</strong>
                     </div>
                     <p className="muted">
