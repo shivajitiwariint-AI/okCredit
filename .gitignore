@@ -18,3 +18,5 @@ node_modules/.cache/
 .DS_Store
 Thumbs.db
 EOF
+.vercel
+.env*
