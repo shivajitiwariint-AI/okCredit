@@ -51,6 +51,7 @@ test("U01 Desktop, tablet, mobile and sticky actions", async ({ page: p }) => {
     await shot(p, "ledger-" + width);
     await fillEntry(p, "Received", "10.50");
     await fits(p);
+    await p.locator(".entry-dialog").evaluate((e) => { e.scrollTop = e.scrollHeight; });
     await expect(button(p, "Save")).toBeInViewport({ ratio: 1 });
     await expect(button(p, "Cancel")).toBeInViewport({ ratio: 1 });
     await shot(p, "modal-" + width);

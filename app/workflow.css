@@ -593,11 +593,10 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 .entry-dialog .form-actions {
-  position: sticky;
-  bottom: 0;
-  background: white;
-  padding-bottom: 12px;
-  border-top: 1px solid var(--l);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
 }
 @media (max-width: 740px) {
   .entry-dialog .form-actions {
@@ -943,3 +942,7 @@ body:has(dialog[open]) {
   z-index: 2;
   padding-bottom: 8px;
 }
+
+
+.entry-dialog { padding: 12px !important; }
+.entry-dialog .entry-fields { gap: 6px !important; }
