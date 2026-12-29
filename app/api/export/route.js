@@ -90,11 +90,7 @@ async function pdf(title, summary, rows) {
   });
   const font = "C:/Windows/Fonts/Nirmala.ttc";
   if (existsSync(font)) doc.font(font, "NirmalaUI");
-  else
-    doc.font(
-      process.env.KHATA_FONT ||
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    );
+  else doc.font("Helvetica");
   const widths = [42, 32, 70, 88, 66, 82, 82, 40, 68, 68, 68, 100, 44, 78];
   let y;
   function heading() {
