@@ -1,7 +1,3 @@
--- TiDB Cloud production schema for okcredit database
--- Compatible with MySQL 8.0 wire protocol via TiDB
--- Run against TiDB Cloud: gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000
-
 CREATE DATABASE IF NOT EXISTS okcredit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE okcredit;
 
@@ -17,7 +13,6 @@ CREATE TABLE IF NOT EXISTS users (
   email_verified TINYINT(1) NOT NULL DEFAULT 0,
   password_reset_token VARCHAR(255) NULL,
   password_reset_expires DATETIME NULL,
-  ledger_version INT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -38,14 +33,29 @@ CREATE TABLE IF NOT EXISTS parties (
   id CHAR(36) PRIMARY KEY,
   user_id CHAR(36) NOT NULL,
   name VARCHAR(100) NOT NULL,
-  kind ENUM('Customer','Supplier') NOT NULL DEFAULT 'Customer',
+  kind VARCHAR(30) NOT NULL DEFAULT 'Customer',
   phone VARCHAR(40) NOT NULL DEFAULT '',
+  alternate_mobile VARCHAR(40) NULL,
+  email VARCHAR(255) NULL,
+  company_name VARCHAR(100) NULL,
+  address VARCHAR(500) NULL,
+  city VARCHAR(100) NULL,
+  state VARCHAR(100) NULL,
+  pin_code VARCHAR(10) NULL,
+  gst_number VARCHAR(20) NULL,
+  notes VARCHAR(2000) NULL,
+  party_type VARCHAR(30) NULL DEFAULT 'Customer',
   due DATE NULL,
+  is_archived TINYINT(1) NOT NULL DEFAULT 0,
+  opening_party_funds BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  opening_receivable BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  opening_payable BIGINT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_parties_user (user_id),
-  INDEX idx_parties_user_date (user_id, name)
+  INDEX idx_parties_user_date (user_id, name),
+  INDEX idx_parties_type (user_id, kind)
 );
 
 CREATE TABLE IF NOT EXISTS contacts (
@@ -54,6 +64,10 @@ CREATE TABLE IF NOT EXISTS contacts (
   name VARCHAR(100) NOT NULL,
   kind ENUM('Individual','Company') NOT NULL DEFAULT 'Individual',
   mobile VARCHAR(40) NOT NULL DEFAULT '',
+  alternate_mobile VARCHAR(40) NULL,
+  email VARCHAR(255) NULL,
+  company_name VARCHAR(100) NULL,
+  address VARCHAR(500) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -74,24 +88,30 @@ CREATE TABLE IF NOT EXISTS transactions (
   counterparty_mobile VARCHAR(40) NULL,
   payment_purpose VARCHAR(100) NULL,
   property_project VARCHAR(150) NULL,
-  payment_mode VARCHAR(20) NULL,
-  reference_no VARCHAR(100) NULL,
+  payment_source VARCHAR(20) NULL,
+  party_funds_used BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  own_funds_used BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  recovery_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  allocation_type VARCHAR(30) NULL,
+  is_opening TINYINT(1) NOT NULL DEFAULT 0,
+  is_reversal TINYINT(1) NOT NULL DEFAULT 0,
+  reversed_transaction_id CHAR(36) NULL,
+  correction_reason VARCHAR(500) NULL,
+  idempotency_key VARCHAR(64) NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  cheque_number VARCHAR(30) NULL,
+  cheque_bank VARCHAR(100) NULL,
+  cheque_date DATE NULL,
+  cheque_status ENUM('Pending','Cleared','Bounced','Cancelled') NULL DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  recorded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (party_id) REFERENCES parties(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_transactions_party_date (party_id, date, id),
   INDEX idx_transactions_user (user_id),
   INDEX idx_transactions_counterparty (user_id, counterparty_id, date),
-  INDEX idx_transactions_purpose (user_id, payment_purpose)
-);
-
-CREATE TABLE IF NOT EXISTS transaction_files (
-  transaction_id CHAR(36) NOT NULL,
-  mime VARCHAR(64) NOT NULL,
-  content MEDIUMBLOB NOT NULL,
-  PRIMARY KEY (transaction_id),
-  FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
+  INDEX idx_transactions_purpose (user_id, payment_purpose),
+  INDEX idx_transactions_idempotency (user_id, idempotency_key),
+  INDEX idx_transactions_cheque_status (user_id, cheque_status, cheque_date)
 );
 
 CREATE TABLE IF NOT EXISTS transaction_audit (
@@ -105,6 +125,14 @@ CREATE TABLE IF NOT EXISTS transaction_audit (
   changed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   KEY history_by_owner (user_id, transaction_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS transaction_files (
+  transaction_id CHAR(36) NOT NULL,
+  mime VARCHAR(64) NOT NULL,
+  content MEDIUMBLOB NOT NULL,
+  PRIMARY KEY (transaction_id),
+  FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS ledger_revision (id INT PRIMARY KEY, version INT NOT NULL);

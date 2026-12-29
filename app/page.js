@@ -73,8 +73,9 @@ export default function Home() {
   const [tab, setTab] = useState("All parties");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
-  const [modal, setModal] = useState(null);
-  const [user, setUser] = useState(null);
+const [modal, setModal] = useState(null);
+const [showDetails, setShowDetails] = useState(false);
+const [user, setUser] = useState(null);
 
   async function load() {
     setReady(false);
@@ -254,6 +255,15 @@ export default function Home() {
       kind: x?.kind || (tab === "Suppliers" ? "Supplier" : "Customer"),
       phone: x?.phone || "",
       due: x?.due || "",
+      alternate_mobile: x?.alternate_mobile || "",
+      email: x?.email || "",
+      company_name: x?.company_name || "",
+      address: x?.address || "",
+      city: x?.city || "",
+      state: x?.state || "",
+      pin_code: x?.pin_code || "",
+      gst_number: x?.gst_number || "",
+      notes: x?.notes || "",
     });
   }
 
@@ -1186,6 +1196,16 @@ export default function Home() {
                             <select {...props}>
                               <option>Customer</option>
                               <option>Supplier</option>
+                              <option>Buyer</option>
+                              <option>Seller</option>
+                              <option>Builder</option>
+                              <option>Broker</option>
+                              <option>Agent</option>
+                              <option>Investor</option>
+                              <option>Contractor</option>
+                              <option>Individual</option>
+                              <option>Company</option>
+                              <option>Other</option>
                             </select>
                           ) : (
                             <input
@@ -1198,6 +1218,107 @@ export default function Home() {
                         </label>
                       );
                     })}
+                    <button
+                      type="button"
+                      className="expand-btn"
+                      onClick={() => setShowDetails((s) => !s)}
+                    >
+                      {showDetails ? "Hide additional details" : "Show additional details"}
+                    </button>
+                    {showDetails && (
+                      <>
+                        <label>
+                          Alternate Mobile
+                          <input
+                            id="alternate_mobile"
+                            value={modal.alternate_mobile || ""}
+                            onChange={(e) => setModal({ ...modal, alternate_mobile: e.target.value })}
+                            maxLength={40}
+                            type="tel"
+                          />
+                        </label>
+                        <label>
+                          Email Address
+                          <input
+                            id="email"
+                            value={modal.email || ""}
+                            onChange={(e) => setModal({ ...modal, email: e.target.value })}
+                            maxLength={255}
+                            type="email"
+                          />
+                        </label>
+                        <label>
+                          Company Name
+                          <input
+                            id="company_name"
+                            value={modal.company_name || ""}
+                            onChange={(e) => setModal({ ...modal, company_name: e.target.value })}
+                            maxLength={100}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          Address
+                          <input
+                            id="address"
+                            value={modal.address || ""}
+                            onChange={(e) => setModal({ ...modal, address: e.target.value })}
+                            maxLength={500}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          City
+                          <input
+                            id="city"
+                            value={modal.city || ""}
+                            onChange={(e) => setModal({ ...modal, city: e.target.value })}
+                            maxLength={100}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          State
+                          <input
+                            id="state"
+                            value={modal.state || ""}
+                            onChange={(e) => setModal({ ...modal, state: e.target.value })}
+                            maxLength={100}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          PIN Code
+                          <input
+                            id="pin_code"
+                            value={modal.pin_code || ""}
+                            onChange={(e) => setModal({ ...modal, pin_code: e.target.value })}
+                            maxLength={10}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          GST Number
+                          <input
+                            id="gst_number"
+                            value={modal.gst_number || ""}
+                            onChange={(e) => setModal({ ...modal, gst_number: e.target.value })}
+                            maxLength={20}
+                            type="text"
+                          />
+                        </label>
+                        <label>
+                          Notes
+                          <textarea
+                            id="notes"
+                            value={modal.notes || ""}
+                            onChange={(e) => setModal({ ...modal, notes: e.target.value })}
+                            maxLength={2000}
+                            rows={3}
+                          />
+                        </label>
+                      </>
+                    )}
                   </>
                 )}
                 {error && (
