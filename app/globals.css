@@ -1484,3 +1484,22 @@ input:focus, select:focus, textarea:focus {
 .btn:hover, button.primary:hover {
   background: var(--primary-hover);
 }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+th {
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--bg);
+}
+tbody tr:hover {
+  background: var(--primary-soft);
+}
