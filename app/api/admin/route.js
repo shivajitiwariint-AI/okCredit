@@ -326,6 +326,11 @@ export async function POST(req) {
           if (target.role === "superadmin")
             throw new InputError("Superadmin accounts cannot be deleted");
           await c.execute("DELETE FROM transaction_audit WHERE user_id=?", [userId]);
+          await c.execute("DELETE FROM transaction_files WHERE transaction_id IN (SELECT id FROM transactions WHERE user_id=?)", [userId]);
+          await c.execute("DELETE FROM transactions WHERE user_id=?", [userId]);
+          await c.execute("DELETE FROM contacts WHERE user_id=?", [userId]);
+          await c.execute("DELETE FROM parties WHERE user_id=?", [userId]);
+          await c.execute("DELETE FROM sessions WHERE user_id=?", [userId]);
           await c.execute("DELETE FROM users WHERE id=? AND role='user'", [userId]);
           await c.commit();
           return json({ ok: true });

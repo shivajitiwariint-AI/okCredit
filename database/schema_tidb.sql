@@ -94,5 +94,18 @@ CREATE TABLE IF NOT EXISTS transaction_files (
   FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS transaction_audit (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id CHAR(36) NOT NULL,
+  party_id CHAR(36) NOT NULL,
+  transaction_id CHAR(36) NOT NULL,
+  action VARCHAR(24) NOT NULL,
+  before_json LONGTEXT DEFAULT NULL,
+  after_json LONGTEXT DEFAULT NULL,
+  changed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY history_by_owner (user_id, transaction_id, id)
+);
+
 CREATE TABLE IF NOT EXISTS ledger_revision (id INT PRIMARY KEY, version INT NOT NULL);
 INSERT IGNORE INTO ledger_revision VALUES (1,0);
