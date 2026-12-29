@@ -271,6 +271,113 @@ export function TransactionFields({ party, modal, setModal, contacts = [] }) {
           Remove existing attachment
         </label>
       )}
+      <div className="entry-fields">
+        <label>
+          Payment Source
+          <select {...bind("paymentSource")} id="paymentSource">
+            <option value="">Select source</option>
+            <option value="Party Funds">Party Funds</option>
+            <option value="Own Funds">Own Funds</option>
+            <option value="Split">Split Payment</option>
+          </select>
+        </label>
+        {modal.paymentSource === "Split" && (
+          <>
+            <label>
+              Party Funds Used (₹)
+              <input
+                {...bind("partyFundsUsed")}
+                inputMode="decimal"
+                placeholder="0.00"
+                maxLength={12}
+              />
+            </label>
+            <label>
+              Own Funds Used (₹)
+              <input
+                {...bind("ownFundsUsed")}
+                inputMode="decimal"
+                placeholder="0.00"
+                maxLength={12}
+              />
+            </label>
+          </>
+        )}
+        {modal.paymentSource === "Own Funds" && (
+          <div className="warning-box">
+            You are paying from your own funds. This amount will be
+            recoverable from the selected party.
+          </div>
+        )}
+      </div>
+      <div className="entry-fields">
+        <label>
+          Receipt Allocation
+          <select {...bind("allocationType")} id="allocationType">
+            <option value="">Select allocation</option>
+            {modal.type === "Received" && (
+              <>
+                <option value="Party Funds">Add to Party Funds</option>
+                <option value="Recover Own Funds">Recover Own Funds</option>
+                <option value="Settle Other Receivable">Settle Other Receivable</option>
+                <option value="Split">Split Allocation</option>
+              </>
+            )}
+          </select>
+        </label>
+        {modal.allocationType === "Split" && (
+          <>
+            <label>
+              Recovery Amount (₹)
+              <input
+                {...bind("recoveryAmount")}
+                inputMode="decimal"
+                placeholder="0.00"
+                maxLength={12}
+              />
+            </label>
+          </>
+        )}
+      </div>
+      {modal.paymentMode === "Cheque" && (
+        <div className="entry-fields">
+          <label>
+            Cheque Number
+            <input
+              {...bind("chequeNumber")}
+              maxLength={30}
+              placeholder="Cheque number"
+            />
+          </label>
+          <label>
+            Bank Name
+            <input
+              {...bind("chequeBank")}
+              maxLength={100}
+              placeholder="Bank name"
+            />
+          </label>
+          <label>
+            Cheque Date
+            <input
+              {...bind("chequeDate")}
+              type="date"
+              min="1000-01-01"
+              max="9999-12-31"
+            />
+          </label>
+          <label>
+            Cheque Status
+            <select {...bind("chequeStatus")}>
+              <option value="">Select status</option>
+              <option value="Pending">Pending</option>
+              <option value="Cleared">Cleared</option>
+              <option value="Bounced">Bounced</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </label>
+        </div>
+      )}
       <div className="projection row spread wrap">
         Balance after transaction
         <output aria-live="polite">

@@ -248,6 +248,7 @@ const [user, setUser] = useState(null);
 
   function party(x) {
     setError("");
+    setShowDetails(false);
     setModal({
       mode: "party",
       id: x?.id,
@@ -291,6 +292,15 @@ const [user, setUser] = useState(null);
       paymentPurpose: purposes.includes(purpose) ? purpose : "Other",
       customPurpose: custom,
       propertyProject: t?.propertyProject || "",
+      paymentSource: t?.paymentSource || "",
+      partyFundsUsed: t?.partyFundsUsed ? String(t.partyFundsUsed / 100) : "",
+      ownFundsUsed: t?.ownFundsUsed ? String(t.ownFundsUsed / 100) : "",
+      recoveryAmount: t?.recoveryAmount ? String(t.recoveryAmount / 100) : "",
+      allocationType: t?.allocationType || "",
+      chequeNumber: t?.chequeNumber || "",
+      chequeBank: t?.chequeBank || "",
+      chequeDate: t?.chequeDate || "",
+      chequeStatus: t?.chequeStatus || "",
     });
   }
   function submit(e) {
@@ -352,6 +362,15 @@ const [user, setUser] = useState(null);
           counterpartyType: contact?.kind || v.counterpartyType,
           paymentPurpose: purpose,
           propertyProject: v.propertyProject?.trim() || null,
+          paymentSource: v.paymentSource || null,
+          partyFundsUsed: parsePaise(v.partyFundsUsed) || 0,
+          ownFundsUsed: parsePaise(v.ownFundsUsed) || 0,
+          recoveryAmount: parsePaise(v.recoveryAmount) || 0,
+          allocationType: v.allocationType || null,
+          chequeNumber: v.chequeNumber?.trim() || null,
+          chequeBank: v.chequeBank?.trim() || null,
+          chequeDate: v.chequeDate || null,
+          chequeStatus: v.chequeStatus || null,
           ...(removeFile ? { file: null } : {}),
         },
       },
