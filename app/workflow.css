@@ -935,3 +935,11 @@ body:has(dialog[open]) {
     display: none;
   }
 }
+
+.entry-dialog > .row.spread:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+  padding-bottom: 8px;
+}
