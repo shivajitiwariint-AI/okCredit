@@ -1453,3 +1453,17 @@ button.danger:hover {
     padding: 11px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+button, .btn {
+  transition: background-color var(--transition), transform 120ms ease, box-shadow var(--transition);
+}
+button:active, .btn:active {
+  transform: translateY(1px);
+}
