@@ -55,6 +55,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [menu, setMenu] = useState(false);
+  const [view, setView] = useState("dashboard");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: "name", dir: "asc" });
   const [dashboardAccount, setDashboardAccount] = useState(null);
@@ -527,11 +528,11 @@ export default function AdminPage() {
       <aside className={menu ? "open" : ""}>
         <Brand />
         <div className="cap">Superadmin</div>
-        <button className="on" onClick={() => { setMenu(false); window.scrollTo({top:0,behavior:"smooth"}); }}>
+        <button className={view==="dashboard"?"on":""} onClick={() => { setView("dashboard"); setDashboardAccount(null); setDashboardParty(null); setMenu(false); window.scrollTo({top:0,behavior:"smooth"}); }}>
           <I name="dashboard" />
           Dashboard
         </button>
-        <button onClick={() => { setMenu(false); document.getElementById("user-management")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>
+        <button className={view==="users"?"on":""} onClick={() => { setView("users"); setMenu(false); window.scrollTo({top:0,behavior:"smooth"}); }}>
           <I name="users" />
           User Management
         </button>
@@ -565,7 +566,7 @@ export default function AdminPage() {
           </button>
           <div className="admin-heading">
             <b>Superadmin</b>
-            <small>Dashboard</small>
+            <small>{view === "users" ? "User Management" : "Dashboard"}</small>
           </div>
           <span className="push" />
           {pendingAccess > 0 && (
@@ -628,6 +629,8 @@ export default function AdminPage() {
                   setDashboardParty(null);
                 }}
               />
+            ) : view === "users" ? (
+              <AccessManagement currentUserId={user.id} />
             ) : (
               <>
                 <div className="row spread title">
@@ -935,7 +938,6 @@ export default function AdminPage() {
                   Showing {visibleAccounts.length} of {accounts.length} accounts
                 </div>
               </section>
-              <AccessManagement currentUserId={user.id} />
             </>
           )}
         </main>

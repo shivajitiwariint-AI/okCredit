@@ -762,7 +762,7 @@ body:has(dialog[open]) {
 }
 .admin-list-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.9fr) 200px;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1fr) minmax(220px, 0.9fr);
   gap: 16px;
   align-items: center;
   padding: 12px 22px;
@@ -828,7 +828,7 @@ body:has(dialog[open]) {
 }
 .admin-user {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.9fr) 200px;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1fr) minmax(220px, 0.9fr);
   gap: 16px;
   align-items: center;
   padding: 18px 22px;
@@ -916,7 +916,7 @@ body:has(dialog[open]) {
 }
 .admin-user-actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
   align-items: center;
@@ -1118,7 +1118,7 @@ body:has(dialog[open]) {
 .admin-dialog input {
   font-size: 14px;
 }
-@media (max-width: 1150px) {
+@media (max-width: 1280px) {
   .admin-user,
   .admin-list-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
