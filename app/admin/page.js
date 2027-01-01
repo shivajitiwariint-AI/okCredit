@@ -67,7 +67,9 @@ export default function AdminPage() {
   const [accessMessage, setAccessMessage] = useState("");
   const [accessDays, setAccessDays] = useState("30");
   const [pendingAccess, setPendingAccess] = useState(0);
+  const [expiringSoon, setExpiringSoon] = useState(0);
   const pendingAccessRef = useRef(0);
+  const expiringRef = useRef(0);
   const dialog = useRef(null);
 
   async function load() {
@@ -114,14 +116,19 @@ export default function AdminPage() {
         const count = (result.requests || []).filter(
           (r) => r.status === "PENDING",
         ).length;
+        const soon = (result.users || []).filter((u) =>
+          u.status !== "SUSPENDED" && u.status !== "EXPIRED" && u.remainingMs != null && u.remainingMs > 0 && u.remainingMs <= 7 * 86400000
+        ).length;
         if (!active) return;
         if (count > pendingAccessRef.current && pendingAccessRef.current !== 0) {
-          setNotice(
-            count - pendingAccessRef.current + " new access request(s)",
-          );
+          setNotice(count - pendingAccessRef.current + " new access request(s)");
+        } else if (soon > expiringRef.current && expiringRef.current !== 0) {
+          setNotice(soon - expiringRef.current + " more account(s) expiring within 7 days");
         }
         pendingAccessRef.current = count;
+        expiringRef.current = soon;
         setPendingAccess(count);
+        setExpiringSoon(soon);
       } catch {}
     }
     check();
@@ -570,8 +577,13 @@ export default function AdminPage() {
           </div>
           <span className="push" />
           {pendingAccess > 0 && (
-            <span className="badge admin-role super" title="Pending access requests">
-              {pendingAccess} pending
+            <span className="badge admin-role super" title="Pending access requests" style={{cursor:"pointer"}} onClick={() => setView("users")}>
+              {pendingAccess} pending request{pendingAccess>1?"s":""}
+            </span>
+          )}
+          {expiringSoon > 0 && (
+            <span className="badge" title="Accounts expiring within 7 days" style={{cursor:"pointer",background:"#fff8db",color:"#b7791f"}} onClick={() => setView("users")}>
+              {expiringSoon} expiring soon
             </span>
           )}
           <span className="row muted hide">
