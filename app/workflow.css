@@ -1278,3 +1278,5 @@ body:has(dialog[open]) {
 @media (max-width: 740px){
   .access-table th,.access-table td{padding:12px 12px}
 }
+.access-cards .card.on{background:linear-gradient(180deg,#5b4be0,#4f43c9);border-color:#5b4be0;color:#fff}
+.access-cards .card.on .muted,.access-cards .card.on strong,.access-cards .card.on div{color:#fff}
