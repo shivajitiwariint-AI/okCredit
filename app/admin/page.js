@@ -5,6 +5,7 @@ import { AppIcon as I } from "../components/AppIcons";
 import { Brand } from "../components/KhataDesign";
 import { money, status } from "../../lib/finance";
 import AccountDashboard from "./AccountDashboard";
+import AccessManagement from "./AccessManagement";
 
 async function api(url, method = "GET", body) {
   const response = await fetch(url, {
@@ -526,9 +527,13 @@ export default function AdminPage() {
       <aside className={menu ? "open" : ""}>
         <Brand />
         <div className="cap">Superadmin</div>
-        <button className="on">
+        <button className="on" onClick={() => { setMenu(false); window.scrollTo({top:0,behavior:"smooth"}); }}>
           <I name="dashboard" />
           Dashboard
+        </button>
+        <button onClick={() => { setMenu(false); document.getElementById("user-management")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>
+          <I name="users" />
+          User Management
         </button>
         <div className="push" />
         <div className="aside-account">
@@ -930,6 +935,7 @@ export default function AdminPage() {
                   Showing {visibleAccounts.length} of {accounts.length} accounts
                 </div>
               </section>
+              <AccessManagement currentUserId={user.id} />
             </>
           )}
         </main>
