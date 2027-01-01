@@ -1,0 +1,25 @@
+.gate-screen,.gate-wait{min-height:100dvh;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;background:radial-gradient(ellipse at 15% 0%,#e5e4ff,transparent 60%),#f5f7ff}
+.gate-panel,.access-dialog{background:white;border:1px solid #e2e5f3;border-radius:22px;padding:clamp(18px,3vw,34px);width:min(560px,100%);box-shadow:0 22px 65px #22205316;overflow-wrap:anywhere}
+.gate-panel{display:grid;gap:15px}
+.gate-panel .logo{padding:0;margin-bottom:8px}
+.gate-panel dl{margin:0;display:grid;gap:10px;color:var(--m)}
+.gate-panel dd{margin:0;color:var(--ink);font-weight:600}
+.gate-panel .access-request>button{background:var(--grad-button);color:white;width:100%}
+.access-dialog{width:min(590px,94vw);max-height:92dvh;overflow:auto}
+.access-dialog>div:first-child{margin-bottom:18px}
+.access-dialog label,.access-grid>*{min-width:0}
+.access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.access-id{display:flex;align-items:center;gap:12px;padding:14px;background:#f6f7fc;border-radius:12px;overflow-wrap:anywhere}
+.access-id small,.access-info small{margin-top:4px}
+.access-info{border-radius:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#f0f0ff;border:1px solid #e1dffe;margin-bottom:20px;padding:13px 18px}
+.access-icon{display:grid;place-items:center;width:38px;height:38px;background:#e7e4ff;color:#5540d5;border-radius:11px;flex:none}
+.warn-validity{background:#fff9ef;border-color:#f7e4c7;color:#914708}
+.warn-validity .access-icon{background:#ffecd3;color:#b65704}
+.access-info button:not(.primary){font-size:13px;color:var(--v)}
+.access-dialog button.primary,.access-dialog button.primary:hover,.access-dialog button.primary:disabled{color:#fff;background:#5042ce;font-weight:650;min-height:44px}
+.access-dialog button.primary:disabled{background:#6158b4;opacity:1}
+.access-grid label:only-child{grid-column:1/-1}
+.access-request{min-width:0}
+.access-request>p,.decision{max-width:440px;font-size:13px;overflow-wrap:anywhere}
+.profile-validity{background:white}
+@media(max-width:600px){.access-info{padding:12px;font-size:13px}.access-info .access-request{width:100%}.access-info .access-request>button{width:100%}.access-grid{grid-template-columns:minmax(0,1fr)}.gate-screen{padding:12px}.gate-panel{gap:12px}}

@@ -1,5 +1,5 @@
+import {protectedRoute,requireActiveAccess} from "../../../lib/access";
 import { db } from "../../../lib/db";
-import { getUserBySession, sameOrigin } from "../../../lib/auth";
 import { ledger, LedgerError, check, uuid } from "../../../lib/ledger";
 export const runtime = "nodejs";
 const headers = {
@@ -12,11 +12,7 @@ function failure(e) {
   console.error("Ledger failure", e.code || e.name, e.stack);
   return json({ error: "Could not access your ledger" }, 500);
 }
-export async function GET(req) {
-  const user = await getUserBySession(req);
-  if (!user) return json({ error: "Login required" }, 401);
-  if (user.role === "superadmin")
-    return json({ error: "Superadmin can use the admin dashboard only" }, 403);
+export const GET=protectedRoute(requireActiveAccess,async(req,user)=>{
   try {
     const params = req.nextUrl.searchParams;
     const file = params.get("file"),
@@ -64,7 +60,7 @@ export async function GET(req) {
   } catch (e) {
     return failure(e);
   }
-}
+});
 async function parse(req, limit) {
   check(
     req.headers.get("content-type")?.split(";")[0] === "application/json" &&
@@ -84,12 +80,7 @@ async function parse(req, limit) {
     throw new LedgerError("Malformed JSON");
   }
 }
-export async function POST(req) {
-  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
-  const user = await getUserBySession(req);
-  if (!user) return json({ error: "Login required" }, 401);
-  if (user.role === "superadmin")
-    return json({ error: "Superadmin can use the admin dashboard only" }, 403);
+export const POST=protectedRoute(requireActiveAccess,async(req,user)=>{
   try {
     const restore = req.nextUrl.searchParams.has("restore");
     const body = await parse(req, (restore ? 96 : 2) * 1024 * 1024);
@@ -98,4 +89,4 @@ export async function POST(req) {
   } catch (e) {
     return failure(e);
   }
-}
+});

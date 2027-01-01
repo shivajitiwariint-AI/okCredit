@@ -169,15 +169,37 @@ test("T05 invalid amounts, dates, attachment bytes and payment mode leave versio
   }
   expect(await ledger(p)).toEqual({ version, data, contacts: [] });
 });
-test("T08 Identical names, example crossover and edit without moving owner", async ({
+test("T08 Duplicate party names are blocked; parties and accounts stay separate", async ({
   page: p,
 }) => {
   const u = await register(p);
   await addParty(p);
   await nav(p, "Parties");
-  await addParty(p, "Lotus Market", "Supplier");
+
+  // UI pre-check: case, spacing and a different party type must not create a duplicate.
+  await button(p, "Add party").click();
+  await p.locator("#name").fill("  lotus   market  ");
+  await p.locator("#kind").selectOption("Supplier");
+  await button(dialog(p), "Save").click();
+  await expect(dialog(p).getByRole("alert")).toContainText("already exists");
+  await expect(dialog(p)).toHaveCount(1);
+  await dialog(p).getByRole("button", { name: "Close" }).click();
+  await expect(dialog(p)).toHaveCount(0);
+
+  // Server-side check: direct API calls are rejected too.
+  const beforeDup = await ledger(p);
+  const dupRes = await post(p, {
+    action: "addParty",
+    version: beforeDup.version,
+    party: { name: "LOTUS MARKET", kind: "Supplier" },
+  });
+  expect(dupRes.status()).toBe(409);
+  expect((await dupRes.json()).error).toContain("already exists");
+  expect((await ledger(p)).version).toBe(beforeDup.version);
+
+  await addParty(p, "Lotus Supplier", "Supplier");
   await button(p, "Suppliers").click();
-  await open(p);
+  await open(p, "Lotus Supplier");
   for (const [kind, n, expected] of [
     ["Given", 10000, "₹10,000"],
     ["Given", 2000, "₹12,000"],
@@ -190,10 +212,31 @@ test("T08 Identical names, example crossover and edit without moving owner", asy
   await expect(p.locator(".actions")).toContainText("To pay");
   const rows = await balances(u.id);
   expect(rows.map((r) => Number(r.balance)).sort()).toEqual([-200000, 0]);
+
+  // Renaming another party onto an existing name is blocked as well.
+  const beforeEdit = await ledger(p);
+  const supplier = beforeEdit.data.find((x) => x.name === "Lotus Supplier");
+  const editDup = await post(p, {
+    action: "editParty",
+    version: beforeEdit.version,
+    partyId: supplier.id,
+    party: { ...supplier, name: " lotus market " },
+  });
+  expect(editDup.status()).toBe(409);
+  expect((await editDup.json()).error).toContain("already exists");
+
   await nav(p, "Parties");
   await button(p, "Customers").click();
-  await open(p);
+  await open(p, "Lotus Market");
   await expect(p.locator(".posting")).toHaveCount(0);
+
+  // The same party name remains valid in a different account.
+  await nav(p, "Sign out");
+  await register(p, "Second Owner");
+  await addParty(p, "Lotus Market");
+  await expect(
+    p.locator(".line:not(.head)").filter({ hasText: "Lotus Market" }),
+  ).toHaveCount(1);
 });
 test("T09 Edit metadata and remove receipt without altering other entries", async ({
   page: p,

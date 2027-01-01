@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthShell, AuthHeader, AuthField, AuthAlert, Icon } from '../components/AuthUI';
+import { AuthShell, AuthHeader, AuthField, AuthAlert } from '../components/KhataDesign';
+import { Icon } from '../components/AuthUI';
 
 async function api(url, method = 'POST', body) {
   const r = await fetch(url, {
@@ -102,7 +103,7 @@ export default function ResetPasswordPage() {
     <AuthShell>
       <AuthHeader
         title={isReset ? 'Reset Password' : 'Forgot Password'}
-        subtitle={isReset ? 'Choose a new password for your account' : 'Recover access to your account'}
+        subtitle={isReset ? 'Choose a new password for your account' : 'Enter your registered email or mobile number. Your administrator can provide the reset link.'}
         icon="key"
       />
       <form className="auth-body" onSubmit={isReset ? resetPassword : requestReset} noValidate>
@@ -155,7 +156,7 @@ export default function ResetPasswordPage() {
           <Icon name={isReset ? 'lock' : 'key'} size={18} />
           {busy
             ? (isReset ? 'Resetting...' : 'Generating link...')
-            : (isReset ? 'Reset Password' : 'Send Reset Link')}
+            : (isReset ? 'Reset Password' : 'Request Reset Link')}
         </button>
       </form>
       <div className="auth-footer">

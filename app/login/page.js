@@ -8,6 +8,7 @@ import {
   AuthAlert,
   Icon,
 } from "../components/KhataDesign";
+import InstallAppButton from "../components/InstallAppButton";
 
 async function api(url, method = "POST", body) {
   const r = await fetch(url, {
@@ -96,8 +97,7 @@ export default function LoginPage() {
             onClick={() => router.push("/reset-password")}
           >
             Forgot password?
-          </button>{" "}
-          Reset it using your registered email or mobile.
+          </button>
         </p>
         <p>
           New to Digital Khata?{" "}
@@ -109,6 +109,7 @@ export default function LoginPage() {
             Create an account
           </button>
         </p>
+        <InstallAppButton />
       </div>
     </AuthShell>
   );

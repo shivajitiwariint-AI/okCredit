@@ -1,10 +1,12 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
 import { AppIcon as I } from "../components/AppIcons";
+import { TransactionList } from "../components/Transactions";
 import { Wave } from "../components/KhataDesign";
 import {
   money,
   balance,
+  openingBalance,
   totals,
   status,
   transactionRows,
@@ -178,6 +180,7 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
   } else if (selectedParty) {
     const p = selectedParty;
     const pBalance = balance(p);
+    const pOpening = openingBalance(p);
     const pTotals = totals(p.entries);
     const ledgerRows = transactionRows([p], { partyId: p.id, query });
     content = (
@@ -190,7 +193,8 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
             </h1>
             <p>
               {p.kind}
-              {p.phone ? " · " + p.phone : ""} · read-only ledger
+              {p.phone ? " · " + p.phone : ""} · separate party dashboard
+              (read-only)
             </p>
           </div>
         </div>
@@ -199,7 +203,19 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
             <div>
               {status(pBalance)}
               <h1>{money(Math.abs(pBalance))}</h1>
-              <small className="party-totals">
+              <small
+                className="party-totals"
+                title="Balance = Opening balance + Total given − Total received"
+              >
+                {pOpening !== 0 && (
+                  <>
+                    <span className="opening">
+                      Opening balance {money(Math.abs(pOpening))}{" "}
+                      {pOpening > 0 ? "to receive" : "to pay"}
+                    </span>{" "}
+                    ·{" "}
+                  </>
+                )}
                 <span className="given">
                   Total given {money(pTotals.given)}
                 </span>{" "}
@@ -352,47 +368,7 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
             ))}
           </div>
           {txRows.length ? (
-            <>
-              <div className="history-grid history-head">
-                {[
-                  "Date",
-                  "Party",
-                  "Category",
-                  "Type",
-                  "Amount",
-                  "Mode",
-                  "Reference",
-                  "Note",
-                  "",
-                ].map((label, i) => (
-                  <span key={label || i}>{label}</span>
-                ))}
-              </div>
-              {txRows.map(({ x, t }) => (
-                <button
-                  type="button"
-                  className="history-grid history-row"
-                  key={t.id}
-                  onClick={() => openParty(x, t)}
-                >
-                  <span>{formatDate(t.date)}</span>
-                  <b>{x.name}</b>
-                  <span>{x.kind}</span>
-                  <span
-                    className={
-                      "badge " + (t.type === "Given" ? "red" : "green")
-                    }
-                  >
-                    {t.type}
-                  </span>
-                  <b>{money(t.amount)}</b>
-                  <span>{t.paymentMode || "Unspecified"}</span>
-                  <span data-label="Ref">{t.reference || "—"}</span>
-                  <span data-label="Note">{t.note || "—"}</span>
-                  <span className="link">View ledger ›</span>
-                </button>
-              ))}
-            </>
+            <TransactionList rows={txRows} open={openParty} format={formatDate} />
           ) : (
             <div className="empty">
               <I name="receipt" />
@@ -479,7 +455,8 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
           <div>
             <h1>Parties</h1>
             <p>
-              Customers and suppliers of {owner.full_name} · read-only
+              Customers and suppliers of {owner.full_name} · select a party to
+              open its separate dashboard
             </p>
           </div>
         </div>
@@ -555,7 +532,7 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
           <div className="line head party">
             <div>Party name</div>
             <div className="right">Given (you gave)</div>
-            <div className="right">Received (you took)</div>
+            <div className="right">Received (you got)</div>
             <div className="right">Balance</div>
             <div className="status">Status</div>
           </div>
@@ -564,6 +541,8 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
               type="button"
               key={x.id}
               className="line party"
+              title={"Open " + x.name + " dashboard"}
+              aria-label={"Open " + x.name + " dashboard"}
               onClick={() => openParty(x)}
             >
               <div className="row">
@@ -577,6 +556,10 @@ export default function AccountDashboard({ account, onBack, initialPartyId }) {
                     {d
                       ? "Last transaction " + formatDate(d)
                       : "No transactions yet"}
+                    {openingBalance(x) !== 0 &&
+                      " · Opening " +
+                        money(Math.abs(openingBalance(x))) +
+                        (openingBalance(x) > 0 ? " to receive" : " to pay")}
                   </small>
                 </div>
               </div>

@@ -8,6 +8,7 @@ import {
   AuthAlert,
   Icon,
 } from "../components/KhataDesign";
+import InstallAppButton from "../components/InstallAppButton";
 
 async function api(url, method = "POST", body) {
   const r = await fetch(url, {
@@ -173,6 +174,7 @@ export default function RegisterPage() {
             Sign in
           </button>
         </p>
+        <InstallAppButton />
       </div>
     </AuthShell>
   );

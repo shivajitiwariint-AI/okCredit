@@ -8,7 +8,7 @@ export const nav = (p, name) =>
   p.locator("aside").getByRole("button", { name, exact: true }).click();
 export const shot = (p, name) =>
   p.screenshot({
-    path: "qa-artifacts/" + name + ".png",
+    path: "qa-artifacts/access/" + name + ".png",
     fullPage: !name.startsWith("modal-") && !name.startsWith("ledger-"),
     animations: "disabled",
   });
@@ -105,7 +105,7 @@ export async function download(p, name, filename) {
   const event = p.waitForEvent("download", { timeout: 15000 });
   await button(p, name).click();
   const file = await event;
-  const path = "qa-artifacts/" + filename;
+  const path = "qa-artifacts/access/" + filename;
   await file.saveAs(path);
   return path;
 }

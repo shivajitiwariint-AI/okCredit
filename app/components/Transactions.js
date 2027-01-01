@@ -8,6 +8,7 @@ import {
   signed,
   time,
   modes,
+  partyKinds,
   purposes,
   totals,
   fileLimit,
@@ -320,19 +321,15 @@ export function TransactionFields({ party, modal, setModal, contacts = [] }) {
           </div>
         )}
       </div>
-      <div className="entry-fields">
+      {modal.type === "Received" && <div className="entry-fields">
         <label>
           Receipt Allocation
           <select {...bind("allocationType")} id="allocationType">
             <option value="">Select allocation</option>
-            {modal.type === "Received" && (
-              <>
                 <option value="Party Funds">Add to Party Funds</option>
                 <option value="Recover Own Funds">Recover Own Funds</option>
                 <option value="Settle Other Receivable">Settle Other Receivable</option>
                 <option value="Split">Split Allocation</option>
-              </>
-            )}
           </select>
         </label>
         {modal.allocationType === "Split" && (
@@ -348,7 +345,7 @@ export function TransactionFields({ party, modal, setModal, contacts = [] }) {
             </label>
           </>
         )}
-      </div>
+      </div>}
       {modal.paymentMode === "Cheque" && (
         <div className="entry-fields">
           <label>
@@ -447,6 +444,8 @@ export function TransactionFilters({
   setFilters,
   reset,
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const filtered = Object.values(filters).some(Boolean);
   function change(name, value) {
     setFilters({
       ...filters,
@@ -497,10 +496,21 @@ export function TransactionFilters({
     .sort((a, b) => a.localeCompare(b))
     .map((v) => [v, v]);
   return (
-    <div className="filter-bar">
+    <>
+    <button
+      type="button"
+      className="filter-toggle"
+      aria-expanded={expanded}
+      aria-controls="transaction-filters"
+      onClick={() => setExpanded(!expanded)}
+    >
+      {expanded ? "Hide filters" : filtered ? "Show filters (active)" : "Show filters"}
+      <I name="chevronDown" />
+    </button>
+    <div id="transaction-filters" className="filter-bar">
       {!party && (
           <>
-            {select("kind", "All categories", ["Customer", "Supplier"])}
+            {select("kind", "All categories", partyKinds)}
             <Filter
               name="partyId"
               label="All parties"
@@ -566,6 +576,7 @@ export function TransactionFilters({
         </span>
       )}
     </div>
+    </>
   );
 }
 export function FlowCards({ rows }) {
@@ -733,6 +744,11 @@ export function TransactionList({
           </div>
           <div className="posting-info">
             <b>{t.paymentMode || "Unspecified"}</b>{" "}
+            {t.paymentMode === "Cheque" && (
+              <span className="muted">
+                {[t.chequeNumber, t.chequeBank, t.chequeDate, t.chequeStatus].filter(Boolean).join(" · ")}
+              </span>
+            )}
             {t.reference && <span className="muted"> · Ref {t.reference}</span>}
             {t.note && <p>{t.note}</p>}
             {t.counterpartyName && (

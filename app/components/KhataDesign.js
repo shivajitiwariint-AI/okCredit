@@ -63,9 +63,9 @@ export function AuthHeader({ title, subtitle }) {
     </div>
   );
 }
-export function AuthAlert({ children }) {
+export function AuthAlert({ children, type = "error" }) {
   return (
-    <div className="error" role="alert">
+    <div className={type} role={type === "success" ? "status" : "alert"}>
       {children}
     </div>
   );

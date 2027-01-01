@@ -55,11 +55,17 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState({ key: "name", dir: "asc" });
   const [dashboardAccount, setDashboardAccount] = useState(null);
   const [dashboardParty, setDashboardParty] = useState(null);
   const [partyCache, setPartyCache] = useState({});
   const [expanded, setExpanded] = useState("");
   const [modal, setModal] = useState(null);
+  const [manageAccess, setManageAccess] = useState(null);
+  const [accessMessage, setAccessMessage] = useState("");
+  const [accessDays, setAccessDays] = useState("30");
+  const [pendingAccess, setPendingAccess] = useState(0);
+  const pendingAccessRef = useRef(0);
   const dialog = useRef(null);
 
   async function load() {
@@ -98,6 +104,31 @@ export default function AdminPage() {
       .catch(() => router.replace("/login"));
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      try {
+        const result = await api("/api/admin/access");
+        const count = (result.requests || []).filter(
+          (r) => r.status === "PENDING",
+        ).length;
+        if (!active) return;
+        if (count > pendingAccessRef.current && pendingAccessRef.current !== 0) {
+          setNotice(
+            count - pendingAccessRef.current + " new access request(s)",
+          );
+        }
+        pendingAccessRef.current = count;
+        setPendingAccess(count);
+      } catch {}
+    }
+    check();
+    const id = setInterval(check, 15000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 2600);
@@ -345,17 +376,57 @@ export default function AdminPage() {
   // Find the superadmin account from the dashboard data
   const superadminUser = data?.users?.find((u) => u.role === "superadmin");
   const superadminId = superadminUser?.id;
-  const accounts = data?.users || [];
-  const needle = query.trim().toLowerCase();
-  const visibleAccounts = accounts.filter(
-    (account) =>
-      !needle ||
-      [account.full_name, account.business_name, account.email, account.mobile]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(needle),
+  const accounts = (data?.users || []).filter(
+    (account) => account.role !== "superadmin",
   );
+  const needle = query.trim().toLowerCase();
+  const visibleAccounts = accounts
+    .filter(
+      (account) =>
+        !needle ||
+        [
+          account.full_name,
+          account.business_name,
+          account.email,
+          account.mobile,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+    )
+    .sort((a, b) => {
+      const dir = sort.dir === "asc" ? 1 : -1;
+      const value = (account) => {
+        switch (sort.key) {
+          case "parties":
+            return Number(account.party_count || 0);
+          case "transactions":
+            return Number(account.transaction_count || 0);
+          case "balance":
+            return Number(account.receivable || 0) - Number(account.payable || 0);
+          case "name":
+          default:
+            return String(account.full_name || "").toLowerCase();
+        }
+      };
+      const av = value(a);
+      const bv = value(b);
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return String(a.full_name || "")
+        .toLowerCase()
+        .localeCompare(String(b.full_name || "").toLowerCase());
+    });
+  function toggleSort(key) {
+    setSort((s) =>
+      s.key === key
+        ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "name" ? "asc" : "desc" },
+    );
+  }
+  const sortMark = (key) =>
+    sort.key === key ? (sort.dir === "asc" ? " ↑" : " ↓") : "";
 
   // Render full dashboard with all accounts list
 
@@ -460,10 +531,23 @@ export default function AdminPage() {
           Dashboard
         </button>
         <div className="push" />
-        <button disabled={busy} onClick={logout}>
-          <I name="logout" />
-          Sign out
-        </button>
+        <div className="aside-account">
+          <div className="cap">Account</div>
+          <button
+            disabled={busy}
+            onClick={() => {
+              setMenu(false);
+              openOwnPassword();
+            }}
+          >
+            <I name="key" />
+            Change password
+          </button>
+          <button disabled={busy} onClick={logout}>
+            <I name="logout" />
+            Sign out
+          </button>
+        </div>
       </aside>
       <div className="shell">
         <header className="row">
@@ -479,6 +563,11 @@ export default function AdminPage() {
             <small>Dashboard</small>
           </div>
           <span className="push" />
+          {pendingAccess > 0 && (
+            <span className="badge admin-role super" title="Pending access requests">
+              {pendingAccess} pending
+            </span>
+          )}
           <span className="row muted hide">
             <I name="dashboard" />
             Admin dashboard
@@ -588,7 +677,25 @@ export default function AdminPage() {
                   </div>
                 </div>
                 {visibleAccounts.length ? (
-                  visibleAccounts.map((account, index) => {
+                  <>
+                    <div className="admin-list-head">
+                      <button type="button" className="admin-sort" onClick={() => toggleSort("name")}>
+                        Account{sortMark("name")}
+                      </button>
+                      <div className="admin-list-head-meta">
+                        <button type="button" className="admin-sort" onClick={() => toggleSort("parties")}>
+                          Parties{sortMark("parties")}
+                        </button>
+                        <button type="button" className="admin-sort" onClick={() => toggleSort("transactions")}>
+                          Transactions{sortMark("transactions")}
+                        </button>
+                        <button type="button" className="admin-sort right" onClick={() => toggleSort("balance")}>
+                          Balance{sortMark("balance")}
+                        </button>
+                      </div>
+                      <span className="right">Actions</span>
+                    </div>
+                    {visibleAccounts.map((account, index) => {
                     const parties = partyCache[account.id];
                     const open = expanded === account.id;
                     return (
@@ -653,29 +760,56 @@ export default function AdminPage() {
                           <div className="admin-user-actions">
                             <button
                               type="button"
-                              onClick={() => toggleParties(account)}
+                              className="admin-icon-btn"
+                              aria-label="Manage Access"
+                              data-tooltip="Manage Access"
+                              onClick={() => {
+                                setManageAccess(account);
+                                setAccessMessage("");
+                              }}
+                            >
+                              <I name="shield" />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-icon-btn"
+                              aria-label="Dashboard"
+                              data-tooltip="Dashboard"
+                              onClick={() => openPartyDashboard(account, null)}
+                            >
+                              <I name="dashboard" />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-icon-btn"
+                              aria-label={open ? "Hide parties" : "Parties"}
                               aria-expanded={open}
+                              data-tooltip={open ? "Hide parties" : "Parties"}
+                              onClick={() => toggleParties(account)}
                             >
                               <I name={open ? "chevronDown" : "chevronRight"} />
-                              {open ? "Hide parties" : "Parties"}
                             </button>
                             {account.id === user.id ? (
                               <>
                                 <button
                                   type="button"
+                                  className="admin-icon-btn"
+                                  aria-label="Edit"
+                                  data-tooltip="Edit account"
                                   onClick={() => openEdit(account)}
                                   disabled={busy}
                                 >
                                   <I name="edit" />
-                                  Edit
                                 </button>
                                 <button
                                   type="button"
+                                  className="admin-icon-btn"
+                                  aria-label="Change password"
+                                  data-tooltip="Change password"
                                   onClick={openOwnPassword}
                                   disabled={busy}
                                 >
                                   <I name="key" />
-                                  Change password
                                 </button>
                               </>
                             ) : account.role === "superadmin" ? (
@@ -684,28 +818,33 @@ export default function AdminPage() {
                               <>
                                 <button
                                   type="button"
+                                  className="admin-icon-btn"
+                                  aria-label="Edit"
+                                  data-tooltip="Edit account"
                                   onClick={() => openEdit(account)}
                                   disabled={busy}
                                 >
                                   <I name="edit" />
-                                  Edit
                                 </button>
                                 <button
                                   type="button"
+                                  className="admin-icon-btn"
+                                  aria-label="Reset password"
+                                  data-tooltip="Reset password"
                                   onClick={() => openReset(account)}
                                   disabled={busy}
                                 >
                                   <I name="key" />
-                                  Reset password
                                 </button>
                                 <button
                                   type="button"
-                                  className="danger"
+                                  className="admin-icon-btn danger"
+                                  aria-label="Delete"
+                                  data-tooltip="Delete account"
                                   onClick={() => removeUser(account)}
                                   disabled={busy}
                                 >
                                   <I name="trash" />
-                                  Delete
                                 </button>
                               </>
                             )}
@@ -760,11 +899,15 @@ export default function AdminPage() {
                                   <div className="admin-party-actions">
                                     <button
                                       type="button"
+                                      className="admin-icon-btn"
+                                      aria-label="Dashboard"
+                                      data-tooltip="Open party dashboard"
+                                      title={"Open " + party.name + " dashboard"}
                                       onClick={() =>
                                         openPartyDashboard(account, party)
                                       }
                                     >
-                                      Dashboard
+                                      <I name="dashboard" />
                                     </button>
                                   </div>
                                 </div>
@@ -774,7 +917,8 @@ export default function AdminPage() {
                         )}
                       </div>
                     );
-                  })
+                    })}
+                  </>
                 ) : (
                   <div className="empty">
                     <I name="users" />
@@ -790,6 +934,52 @@ export default function AdminPage() {
           )}
         </main>
       </div>
+      {manageAccess && (
+        <dialog ref={dialog} className="admin-dialog" aria-label="Manage access" onCancel={(e) => { e.preventDefault(); setManageAccess(null); }}>
+          <div className="row spread" style={{ marginBottom: 18 }}>
+            <h2>Manage Access</h2>
+            <button disabled={busy} className="bare" aria-label="Close" onClick={() => setManageAccess(null)}>
+              <I name="x" />
+            </button>
+          </div>
+          {accessMessage && <p role="alert" className="error">{accessMessage}</p>}
+          <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setAccessMessage(""); try { await api("/api/admin/access", "POST", { action: "grant", userId: manageAccess.id, days: Number(accessDays) }); setAccessMessage("Access granted"); setManageAccess(null); await load(); } catch (err) { setAccessMessage(err.message); } finally { setBusy(false); } }} className="stack">
+            <label>User name
+              <input value={manageAccess.full_name} readOnly />
+            </label>
+            <label>Business name
+              <input value={manageAccess.business_name || ""} readOnly />
+            </label>
+            <label>Email
+              <input value={manageAccess.email} readOnly />
+            </label>
+            <label>Mobile
+              <input value={manageAccess.mobile} readOnly />
+            </label>
+            <div className="admin-form-grid">
+              <label>Access duration (days)
+                <select value={accessDays} onChange={(e) => setAccessDays(e.target.value)}>
+                  <option value="7">7 Days</option>
+                  <option value="15">15 Days</option>
+                  <option value="30">30 Days</option>
+                  <option value="60">60 Days</option>
+                  <option value="90">90 Days</option>
+                  <option value="180">180 Days</option>
+                  <option value="365">365 Days</option>
+                  <option value="5">Custom (5)</option>
+                </select>
+              </label>
+              <label>Reason
+                <input value={manageAccess.reason || ""} onChange={(e) => setManageAccess({ ...manageAccess, reason: e.target.value })} placeholder="Reason" />
+              </label>
+            </div>
+            <div className="form-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => setManageAccess(null)}>Cancel</button>
+              <button className="btn primary" disabled={busy}>{busy ? "Saving..." : "Grant/Extend Access"}</button>
+            </div>
+          </form>
+        </dialog>
+      )}
       {modal && (
         <dialog
           ref={dialog}

@@ -8,7 +8,7 @@ export async function sql(query, params = []) {
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
     port: Number(process.env.DB_PORT || 3306),
-    database: "ok_credit_v1_test",
+    database: "ok_credit_access_qa",
     dateStrings: true,
   });
   try {

@@ -1,7 +1,7 @@
+import {protectedRoute,requireActiveAccess} from "../../../lib/access";
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { existsSync } from "node:fs";
-import { getUserBySession } from "../../../lib/auth";
 import { ledger } from "../../../lib/ledger";
 import {
   money,
@@ -9,6 +9,7 @@ import {
   transactionRows,
   time,
   balance,
+  openingBalance,
   status,
 } from "../../../lib/finance";
 
@@ -89,30 +90,33 @@ async function pdf(title, summary, rows) {
     doc.on("error", reject);
   });
   const font = "C:/Windows/Fonts/Nirmala.ttc";
-  if (existsSync(font)) doc.font(font, "NirmalaUI");
+  const unicode = existsSync(font);
+  if (unicode) doc.font(font, "NirmalaUI");
   else doc.font("Helvetica");
-  const widths = [42, 32, 70, 88, 66, 82, 82, 40, 68, 68, 68, 100, 44, 78];
+  const printable = (s) => unicode ? s : s.replaceAll("₹", "INR ").replaceAll("−", "-");
+  // All fourteen columns must fit between the landscape A4 margins.
+  const widths = [49, 37, 54, 64, 52, 64, 59, 40, 62, 61, 45, 70, 44, 69];
   let y;
   function heading() {
     doc.fillColor("#5743df").fontSize(16).text(title, 32, 25, { width: 772 });
     doc
       .fillColor("#202849")
       .fontSize(10)
-      .text(summary, 32, doc.y + 5);
+      .text(printable(summary), 32, doc.y + 5);
     y = doc.y + 12;
-    doc.rect(30, y, 781, 24).fill("#5144ce");
+    doc.rect(30, y, 781, 32).fill("#5144ce");
     let x = 34;
     doc.fillColor("white").fontSize(8);
     headers.forEach((label, i) => {
-      doc.text(label, x, y + 6, { width: widths[i] });
+      doc.text(i === 12 ? "File" : label, x, y + 6, { width: widths[i] - 4 });
       x += widths[i];
     });
-    y += 26;
+    y += 34;
   }
   heading();
   for (const row of rows) {
     const base = values(row).map((v) =>
-      typeof v === "number" ? money(v) : v || "—",
+      typeof v === "number" ? printable(money(v)) : v || "—",
     );
     const note = Array.from((base[11] || "").replace(/\s+/g, " "));
     const chunks = [];
@@ -150,13 +154,7 @@ async function pdf(title, summary, rows) {
   doc.end();
   return out;
 }
-export async function GET(req) {
-  const user = await getUserBySession(req);
-  if (!user) return new Response("Login required", { status: 401 });
-  if (user.role === "superadmin")
-    return new Response("Superadmin can use the admin dashboard only", {
-      status: 403,
-    });
+export const GET=protectedRoute(requireActiveAccess,async(req,user)=>{
   const { format, partyId, kind, mode, type, from, to, query, version, person, purpose, project } =
     Object.fromEntries(req.nextUrl.searchParams);
   if (!["xlsx", "pdf"].includes(format))
@@ -183,14 +181,18 @@ export async function GET(req) {
       purpose,
       project,
     },
-    true,
+    !party,
   );
   const { given, received, net } = totals(rows.map((r) => r.t));
+  const opening = party ? openingBalance(party) : 0;
   const title =
     "Digital Khata  /  " +
     (party ? party.name + "  ·  " + party.kind : "Transaction history");
   const summary = [
     rows.length + " entries",
+    party &&
+      opening &&
+      "Opening balance " + money(Math.abs(opening)) + " " + status(opening),
     "Given " + money(given),
     "Received " + money(received),
     "Net " + money(net),
@@ -218,4 +220,4 @@ export async function GET(req) {
       "Cache-Control": "private, no-store",
     },
   });
-}
+});

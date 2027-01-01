@@ -5,11 +5,11 @@ export default defineConfig({
   retries: 0,
   timeout: 75000,
   forbidOnly: true,
-  outputDir: "qa-artifacts/run",
+  outputDir: "qa-artifacts/access/run",
   reporter: [
     ["list"],
-    ["json", { outputFile: "qa-artifacts/results.json" }],
-    ["html", { outputFolder: "qa-artifacts/report", open: "never" }],
+    ["json", { outputFile: "qa-artifacts/access/results.json" }],
+    ["html", { outputFolder: "qa-artifacts/access/report", open: "never" }],
   ],
   use: {
     baseURL: "http://127.0.0.1:3001",
@@ -21,7 +21,7 @@ export default defineConfig({
   },
   webServer: {
     command: "node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3001",
-    env: { DB_NAME: "ok_credit_v1_test", DB_HOST: "127.0.0.1" },
+    env: { DATABASE_URL:"", DB_NAME: "ok_credit_access_qa", DB_HOST: "127.0.0.1" },
     port: 3001,
     reuseExistingServer: false,
     timeout: 60000,

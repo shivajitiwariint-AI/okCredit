@@ -1,3 +1,4 @@
+import {registerAccess,getUserAccessStatus} from "../../../lib/access";
 import { NextResponse } from "next/server";
 import { db } from "../../../lib/db";
 import {
@@ -88,6 +89,7 @@ export async function POST(req) {
           return fail("Email or mobile already registered", 409);
         const passwordHash = await hashPassword(password);
         const userId = randomBytes(16).toString("hex");
+        await c.beginTransaction();
         await c.execute(
           "INSERT INTO users(id,full_name,business_name,email,mobile,password_hash,is_legacy) VALUES(?,?,?,?,?,?,0)",
           [
@@ -99,8 +101,9 @@ export async function POST(req) {
             passwordHash,
           ],
         );
+        const enabled=await registerAccess(c,userId);
         const res = NextResponse.json({
-          ok: true,
+          ok: true,restricted:!enabled,
           user: {
             id: userId,
             full_name,
@@ -110,9 +113,9 @@ export async function POST(req) {
             role: "user",
           },
         });
-        await createSession(userId, res, c);
+        await createSession(userId, res, c);await c.commit();
         return res;
-      } finally {
+      }catch(e){await c.rollback();if(e.code==="ER_DUP_ENTRY")return fail("Email or mobile already registered",409);throw e} finally {
         c.release();
       }
     }
@@ -143,6 +146,7 @@ export async function POST(req) {
           return fail("Invalid email/mobile or password", 401);
         }
         resetLoginThrottle(ip);
+        if(user.role==="user")await c.execute("UPDATE user_access SET last_login_at=UTC_TIMESTAMP(3) WHERE user_id=?",[user.id]);
         const res = NextResponse.json({
           ok: true,
           user: {
@@ -282,4 +286,4 @@ export async function DELETE(req) {
 }
 
 // Periodic cleanup
-setInterval(cleanupExpiredSessions, 60 * 60 * 1000);
+setInterval(()=>cleanupExpiredSessions().catch(()=>{}),60*60*1000).unref();

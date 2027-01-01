@@ -1,3 +1,4 @@
+import {registerAccess} from "../../../lib/access";
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { db } from "../../../lib/db";
@@ -78,6 +79,9 @@ function userFields(body) {
   };
 }
 
+const partyBalanceSQL = `CAST(MAX(p.opening_receivable) AS SIGNED) - CAST(MAX(p.opening_payable) AS SIGNED)
+  + COALESCE(SUM(CASE WHEN t.type='Given' THEN CAST(t.amount AS SIGNED) ELSE -CAST(t.amount AS SIGNED) END),0)`;
+
 export async function GET(req) {
   const auth = await requireSuperadmin(req);
   if (auth.error) return auth.error;
@@ -124,7 +128,7 @@ export async function GET(req) {
       const [rows] = await pool.execute(
         `SELECT p.id,p.name,p.kind,p.phone,p.due,
            COUNT(t.id) AS tx_count,
-           COALESCE(SUM(CASE WHEN t.type='Given' THEN CAST(t.amount AS SIGNED) ELSE -CAST(t.amount AS SIGNED) END),0) AS balance,
+           ${partyBalanceSQL} AS balance,
            MAX(t.date) AS last_date
          FROM parties p LEFT JOIN transactions t ON t.party_id=p.id
          WHERE p.user_id=?
@@ -156,7 +160,7 @@ export async function GET(req) {
          COALESCE(SUM(b.bal < 0),0) AS payable_parties
        FROM (
          SELECT p.id,
-           COALESCE(SUM(CASE WHEN t.type='Given' THEN CAST(t.amount AS SIGNED) ELSE -CAST(t.amount AS SIGNED) END),0) AS bal
+           ${partyBalanceSQL} AS bal
          FROM parties p LEFT JOIN transactions t ON t.party_id=p.id
          GROUP BY p.id
        ) b`,
@@ -177,7 +181,7 @@ export async function GET(req) {
          FROM (
            SELECT p.user_id,p.id,
              COUNT(t.id) AS tx_count,
-             COALESCE(SUM(CASE WHEN t.type='Given' THEN CAST(t.amount AS SIGNED) ELSE -CAST(t.amount AS SIGNED) END),0) AS bal
+             ${partyBalanceSQL} AS bal
            FROM parties p LEFT JOIN transactions t ON t.party_id=p.id
            GROUP BY p.user_id,p.id
          ) p
@@ -243,13 +247,14 @@ export async function POST(req) {
         );
         if (existing) throw new InputError("Email or mobile already registered", 409);
         const id = randomBytes(16).toString("hex");
-        const hash = await hashPassword(password);
+        const hash = await hashPassword(password);await c.beginTransaction();
         await c.execute(
           "INSERT INTO users(id,full_name,business_name,email,mobile,password_hash,is_legacy,role) VALUES(?,?,?,?,?,?,0,'user')",
           [id, fields.full_name, fields.business_name, fields.email, fields.mobile, hash],
         );
+        await registerAccess(c,id,false);await c.commit();
         return json({ ok: true, user: { id, ...fields, role: "user" } });
-      } finally {
+      }catch(e){await c.rollback();throw e} finally {
         c.release();
       }
     }
@@ -310,39 +315,7 @@ export async function POST(req) {
       }
     }
 
-    if (action === "deleteUser") {
-      const userId = checkId(body.userId);
-      if (userId === auth.user.id)
-        throw new InputError("You cannot delete your own account");
-      const c = await db().getConnection();
-      try {
-        await c.beginTransaction();
-        try {
-          const [[target]] = await c.execute(
-            "SELECT id,role FROM users WHERE id=? FOR UPDATE",
-            [userId],
-          );
-          if (!target) throw new InputError("User not found", 404);
-          if (target.role === "superadmin")
-            throw new InputError("Superadmin accounts cannot be deleted");
-          await c.execute("DELETE FROM transaction_audit WHERE user_id=?", [userId]);
-          await c.execute("DELETE FROM transaction_files WHERE transaction_id IN (SELECT id FROM transactions WHERE user_id=?)", [userId]);
-          await c.execute("DELETE FROM transactions WHERE user_id=?", [userId]);
-          await c.execute("DELETE FROM contacts WHERE user_id=?", [userId]);
-          await c.execute("DELETE FROM parties WHERE user_id=?", [userId]);
-          await c.execute("DELETE FROM sessions WHERE user_id=?", [userId]);
-          await c.execute("DELETE FROM users WHERE id=? AND role='user'", [userId]);
-          await c.commit();
-          return json({ ok: true });
-        } catch (e) {
-          await c.rollback();
-          throw e;
-        }
-      } finally {
-        c.release();
-      }
-    }
-
+    if(action==="deleteUser")throw new InputError("Archive the account under Manage Access to retain all records.",409);
     throw new InputError("Invalid action");
   } catch (e) {
     if (e instanceof InputError) return fail(e.message, e.status);

@@ -102,3 +102,11 @@ See [migration notes](DATABASE_MIGRATION.md) and [verification results](FINAL_RE
 - If tables are missing, import schema.sql.
 - Restart Next.js after changing environment variables.
 - Never expose this local-only app directly to the internet.
+
+## Progressive Web App (PWA)
+
+Digital Khata is installable as a PWA on Android, iOS, tablets, Windows and supported desktop browsers. See PWA_IMPLEMENTATION.md and PWA_INSTALLATION_GUIDE.md.
+
+- Manifest: /manifest.json
+- Service worker: /sw.js (production only)
+- Offline fallback: /offline.html

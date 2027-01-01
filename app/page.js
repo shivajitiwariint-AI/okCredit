@@ -1,4 +1,5 @@
 "use client";
+import {AccessGate,AccessInfo} from "./components/Access";
 import { useEffect, useState } from "react";
 import { AppIcon as I } from "./components/AppIcons";
 import { Brand, Wave } from "./components/KhataDesign";
@@ -8,6 +9,7 @@ import { useRouter } from "next/navigation";
 import {
   money,
   balance,
+  openingBalance,
   totals,
   parsePaise,
   dateOk,
@@ -15,7 +17,9 @@ import {
   transactionRows,
   fileLimit,
   fundsHeld,
+  partyKinds,
   purposes,
+  normalizePartyName,
 } from "../lib/finance";
 import {
   TransactionFields,
@@ -23,6 +27,8 @@ import {
   TransactionList,
   FlowCards,
 } from "./components/Transactions";
+import InstallAppButton from "./components/InstallAppButton";
+import PushNotifications from "./components/PushNotifications";
 const flowTotals = (p) => totals(p.entries);
 const today = () => {
   const d = new Date();
@@ -57,13 +63,16 @@ async function api(url, method = "GET", body) {
       : {}),
   });
   const j = await r.json();
-  if (!r.ok) throw Error(j.error || "Request failed");
+  if([401,403,503].includes(r.status))window.dispatchEvent(new Event("access-check"));
+  if (!r.ok) throw Error(j.error||j.message||"Request failed");
   return j;
 }
 
-export default function Home() {
+export default function Home(){return <AccessGate>{(info,refresh)=><Workspace key={info.user.id} accessStatus={info} refresh={refresh}/>}</AccessGate>}
+function Workspace({accessStatus,refresh}){
+  const [menu,setMenu]=useState(false);
   const router = useRouter();
-  const [auth, setAuth] = useState(null);
+  
   const [data, setData] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [version, setVersion] = useState(0);
@@ -76,7 +85,8 @@ export default function Home() {
 const [modal, setModal] = useState(null);
 const [showDetails, setShowDetails] = useState(false);
 const [showOpening, setShowOpening] = useState(false);
-const [user, setUser] = useState(null);
+const [focusField, setFocusField] = useState("");
+const user=accessStatus.user;
 
   async function load() {
     setReady(false);
@@ -91,26 +101,7 @@ const [user, setUser] = useState(null);
     }
   }
 
-  useEffect(() => {
-    api("/api/auth")
-      .then((j) => {
-        if (j.authenticated && j.user) {
-          if (j.user.role === "superadmin") {
-            router.replace("/admin");
-            return;
-          }
-          setAuth(true);
-          setUser(j.user);
-          load();
-        } else {
-          router.push("/login");
-        }
-      })
-      .catch((e) => {
-        setError(e.message);
-        router.push("/login");
-      });
-  }, []);
+  useEffect(()=>{load()},[]);
 
   const [criteria, setCriteria] = useState({});
   const [highlight, setHighlight] = useState("");
@@ -201,6 +192,7 @@ const [user, setUser] = useState(null);
         ? "/api/ledger?backup=1"
         : "/api/export?" + new URLSearchParams({ ...applied, version, format });
       const response = await fetch(url, { cache: "no-store" });
+      if([401,403,503].includes(response.status))window.dispatchEvent(new Event("access-check"));
       if (!response.ok)
         throw Error(
           response.status === 409
@@ -243,14 +235,20 @@ const [user, setUser] = useState(null);
   }
 
   const p = data.find((x) => x.id === selected);
-  const held = fundsHeld(data);
+  const pFlows = p ? flowTotals(p) : null;
+  const pOpening = p ? openingBalance(p) : 0;
+  const held = p ? pFlows.received - pFlows.given : fundsHeld(data);
+  const movement = p
+    ? pFlows
+    : totals(data.flatMap((x) => x.entries));
   const total = data.reduce((s, x) => s + Math.max(0, balance(x)), 0);
   const pay = data.reduce((s, x) => s + Math.max(0, -balance(x)), 0);
 
-  function party(x) {
+  function party(x, focus = "") {
     setError("");
     setShowDetails(false);
     setShowOpening(false);
+    setFocusField(focus);
     setModal({
       mode: "party",
       id: x?.id,
@@ -267,10 +265,11 @@ const [user, setUser] = useState(null);
       pin_code: x?.pin_code || "",
       gst_number: x?.gst_number || "",
       notes: x?.notes || "",
-      openingType: x?.openingType || "none",
-      openingAmount: x?.openingAmount || "",
-      openingDate: x?.openingDate || "",
-      openingNote: x?.openingNote || "",
+      opening_party_funds: x?.opening_party_funds || 0,
+      openingType: x?.opening_receivable ? "receivable" : x?.opening_payable ? "payable" : "none",
+      openingAmount: x?.opening_receivable || x?.opening_payable
+        ? String((x.opening_receivable || x.opening_payable) / 100)
+        : "",
     });
   }
 
@@ -315,8 +314,21 @@ const [user, setUser] = useState(null);
     if (mode === "party") {
       v.name = v.name.trim();
       if (!v.name) return setError("Name is required");
+      const duplicate = data.find(
+        (x) =>
+          x.id !== id &&
+          normalizePartyName(x.name) === normalizePartyName(v.name),
+      );
+      if (duplicate)
+        return setError(
+          `A party named "${duplicate.name}" already exists. Open the existing party or use a different name.`,
+        );
       if (v.phone && !/^\d{1,40}$/.test(v.phone))
         return setError("Invalid phone");
+      if (v.openingType !== "none" && !parsePaise(v.openingAmount)) {
+        setShowOpening(true);
+        return setError("Enter a positive opening amount with up to two decimal places.");
+      }
       return save({
         action: id ? "editParty" : "addParty",
         partyId: id,
@@ -330,6 +342,15 @@ const [user, setUser] = useState(null);
         "Enter a positive amount up to ₹99,99,99,999 with at most two decimal places.",
       );
     if (!v.paymentMode) return setError("Choose a payment mode.");
+    if (v.paymentSource === "Split") {
+      const partyFunds = parsePaise(v.partyFundsUsed);
+      const ownFunds = parsePaise(v.ownFundsUsed);
+      if (!partyFunds || !ownFunds || partyFunds + ownFunds !== amount)
+        return setError("The split amounts must be positive and add up to the transaction amount.");
+    }
+    if (v.allocationType === "Split" &&
+        (!parsePaise(v.recoveryAmount) || parsePaise(v.recoveryAmount) > amount))
+      return setError("Enter a recovery amount within the amount received.");
     if (!dateOk(v.date)) return setError("Invalid date");
     const counterpartyName = (v.counterpartyName || "").trim();
     if (!counterpartyName)
@@ -369,14 +390,14 @@ const [user, setUser] = useState(null);
           paymentPurpose: purpose,
           propertyProject: v.propertyProject?.trim() || null,
           paymentSource: v.paymentSource || null,
-          partyFundsUsed: parsePaise(v.partyFundsUsed) || 0,
-          ownFundsUsed: parsePaise(v.ownFundsUsed) || 0,
-          recoveryAmount: parsePaise(v.recoveryAmount) || 0,
+          partyFundsUsed: v.paymentSource === "Split" ? parsePaise(v.partyFundsUsed) : 0,
+          ownFundsUsed: v.paymentSource === "Split" ? parsePaise(v.ownFundsUsed) : 0,
+          recoveryAmount: v.allocationType === "Split" ? parsePaise(v.recoveryAmount) : 0,
           allocationType: v.allocationType || null,
-          chequeNumber: v.chequeNumber?.trim() || null,
-          chequeBank: v.chequeBank?.trim() || null,
-          chequeDate: v.chequeDate || null,
-          chequeStatus: v.chequeStatus || null,
+          chequeNumber: v.paymentMode === "Cheque" ? v.chequeNumber?.trim() || null : null,
+          chequeBank: v.paymentMode === "Cheque" ? v.chequeBank?.trim() || null : null,
+          chequeDate: v.paymentMode === "Cheque" ? v.chequeDate || null : null,
+          chequeStatus: v.paymentMode === "Cheque" ? v.chequeStatus || null : null,
           ...(removeFile ? { file: null } : {}),
         },
       },
@@ -407,11 +428,28 @@ const [user, setUser] = useState(null);
 
   const [section, setSection] = useState("Parties");
   const [sort, setSort] = useState("Recent");
-  const [menu, setMenu] = useState(false);
+
   const dialog = useRef(null);
   useEffect(() => {
-    if (modal && !dialog.current?.open) dialog.current?.showModal();
-  }, [modal]);
+    if (modal && !dialog.current?.open) {
+      dialog.current?.showModal();
+      if (focusField) {
+        document.getElementById(focusField)?.focus();
+        setFocusField("");
+      }
+    }
+  }, [modal, focusField]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const shortcut = new URLSearchParams(window.location.search).get("section");
+    const s = ["Parties", "Transactions", "Reminders", "Reports"].find(
+      (name) => name.toLowerCase() === shortcut?.toLowerCase(),
+    );
+    if (s) {
+      setSection(s);
+      setSort(s === "Reminders" ? "Due date" : "Recent");
+    }
+  }, []);
   useEffect(() => {
     const close = (e) => {
       if (e.key === "Escape") setMenu(false);
@@ -450,8 +488,8 @@ const [user, setUser] = useState(null);
     try {
       await api("/api/auth", "DELETE");
       setData([]);
-      setUser(null);
-      setAuth(false);
+
+
       router.replace("/login");
     } catch (e) {
       setError(e.message);
@@ -482,7 +520,7 @@ const [user, setUser] = useState(null);
             typeof x.name === "string" &&
             x.name.trim() &&
             typeof x.phone === "string" &&
-            ["Customer", "Supplier"].includes(x.kind) &&
+            partyKinds.includes(x.kind) &&
             (!x.due || dateOk(x.due)) &&
             Array.isArray(x.entries) &&
             x.entries.every(
@@ -509,7 +547,7 @@ const [user, setUser] = useState(null);
       setError("Choose a valid non-empty Khata JSON backup.");
     }
   }
-  if (!auth) return <div className="empty">Opening Digital Khata…</div>;
+
   const now = today(),
     due = (x) => x.due && x.due <= now && balance(x) !== 0;
   const format = (d) =>
@@ -627,7 +665,7 @@ const [user, setUser] = useState(null);
     </div>
   );
   const detail = p
-    ? p.kind + (p.phone ? " · " + p.phone : "")
+    ? p.kind + (p.phone ? " · " + p.phone : "") + " · Party dashboard"
     : {
         Parties: "Manage your customers and suppliers",
         Transactions: "Review entries across your parties",
@@ -681,6 +719,7 @@ const [user, setUser] = useState(null);
           </div>
         ))}
         <div className="push" />
+        <InstallAppButton />
         <button disabled={busy} onClick={logout}>
           <I name="logout" />
           Sign out
@@ -732,6 +771,7 @@ const [user, setUser] = useState(null);
           </button>
         </header>
         <main className={p ? "ledger" : ""}>
+          {(section==="Parties"&&!p||section==="My profile")&&<AccessInfo info={accessStatus} refresh={refresh} profile={section==="My profile"}/>}
           <div id="toast" role="status">
             {notice}
           </div>
@@ -801,12 +841,28 @@ const [user, setUser] = useState(null);
                 <div className="funds-bar box pad">
                   <div className="row spread wrap">
                     <div>
-                      <small>Net cash movement</small>
-                      <strong>{money(held)}</strong>
-                    </div>
+                      <small>
+                        Net cash movement · {p ? "this party" : "all parties"}
+                      </small>{" "}
+                      <strong>{money(held)}</strong>{" "}
+                      <div className="funds-math">
+                        <span className="cash-in">
+                          Received <b>{money(movement.received)}</b>
+                        </span>{" "}
+                        <span aria-hidden="true">−</span>{" "}
+                        <span className="cash-out">
+                          Given <b>{money(movement.given)}</b>
+                        </span>{" "}
+                        <span aria-hidden="true">=</span>{" "}
+                        <span>
+                          Net <b>{money(held)}</b>
+                        </span>
+                      </div>
+                    </div>{" "}
                     <p className="muted">
-                      Received minus given across all parties. Receivable/payable
-                      balances are tracked separately.
+                      {p
+                        ? "Payments received from this party minus given to this party. Opening balance and unpaid dues are not cash movement."
+                        : "Payments received minus given across all parties. Opening balances and unpaid dues are tracked separately in balances."}
                     </p>
                   </div>
                 </div>
@@ -817,13 +873,25 @@ const [user, setUser] = useState(null);
                     <div>
                       {status(balance(p))}
                       <h1>{money(Math.abs(balance(p)))}</h1>
-                      <small className="party-totals">
+                      <small
+                        className="party-totals"
+                        title="Balance = Opening balance + Total given − Total received"
+                      >
+                        {pOpening !== 0 && (
+                          <>
+                            <span className="opening">
+                              Opening balance {money(Math.abs(pOpening))}{" "}
+                              {pOpening > 0 ? "to receive" : "to pay"}
+                            </span>
+                            {" · "}
+                          </>
+                        )}
                         <span className="given">
-                          Total given {money(flowTotals(p).given)}
+                          Total given {money(pFlows.given)}
                         </span>
                         {" · "}
                         <span className="received">
-                          Total received {money(flowTotals(p).received)}
+                          Total received {money(pFlows.received)}
                         </span>
                       </small>
                     </div>
@@ -853,14 +921,7 @@ const [user, setUser] = useState(null);
                     </div>
                   </div>
                   <div className="row wrap info">
-                    <button
-                      onClick={() => {
-                        party(p);
-                        requestAnimationFrame(() =>
-                          document.getElementById("due")?.focus(),
-                        );
-                      }}
-                    >
+                    <button onClick={() => party(p, "due")}>
                       <I name="calendar" />
                       Set due date
                     </button>
@@ -872,7 +933,7 @@ const [user, setUser] = useState(null);
                         Call
                       </a>
                     ) : (
-                      <button onClick={() => party(p)}>
+                      <button onClick={() => party(p, "phone")}>
                         Add phone to call
                       </button>
                     )}
@@ -995,6 +1056,7 @@ const [user, setUser] = useState(null);
                       Backup & restore
                     </button>
                     <a href="/reset-password">Reset password</a>
+                    <PushNotifications />
                     <button disabled={busy} onClick={logout}>
                       Sign out
                     </button>
@@ -1069,7 +1131,7 @@ const [user, setUser] = useState(null);
                         {partyList ? (
                           <>
                             <div className="right">Given (you gave)</div>
-                            <div className="right">Received (you took)</div>
+                            <div className="right">Received (you got)</div>
                           </>
                         ) : (
                           <div>Due date</div>
@@ -1095,6 +1157,21 @@ const [user, setUser] = useState(null);
                                   {d
                                     ? "Last transaction " + format(d)
                                     : "No transactions yet"}
+                                  {openingBalance(x) !== 0 &&
+                                    " · Opening " +
+                                      money(Math.abs(openingBalance(x))) +
+                                      (openingBalance(x) > 0
+                                        ? " to receive"
+                                        : " to pay")}
+                                </small>
+                              )}
+                              {reminders && openingBalance(x) !== 0 && (
+                                <small>
+                                  Opening balance{" "}
+                                  {money(Math.abs(openingBalance(x)))}{" "}
+                                  {openingBalance(x) > 0
+                                    ? "to receive"
+                                    : "to pay"}
                                 </small>
                               )}
                             </div>
@@ -1219,18 +1296,7 @@ const [user, setUser] = useState(null);
                           {["Name", "Type", "Phone", "Due date"][i]}
                           {key === "kind" ? (
                             <select {...props}>
-                              <option>Customer</option>
-                              <option>Supplier</option>
-                              <option>Buyer</option>
-                              <option>Seller</option>
-                              <option>Builder</option>
-                              <option>Broker</option>
-                              <option>Agent</option>
-                              <option>Investor</option>
-                              <option>Contractor</option>
-                              <option>Individual</option>
-                              <option>Company</option>
-                              <option>Other</option>
+                              {partyKinds.map((kind) => <option key={kind}>{kind}</option>)}
                             </select>
                           ) : (
                             <input
@@ -1349,7 +1415,7 @@ const [user, setUser] = useState(null);
                       className="expand-btn"
                       onClick={() => setShowOpening((s) => !s)}
                     >
-                      {showOpening ? "Hide opening balance" : "Add opening balance (optional)"}
+                      {showOpening ? "Hide opening balance" : modal.openingType !== "none" ? "Edit opening balance" : "Add opening balance (optional)"}
                     </button>
                     {showOpening && (
                       <>
@@ -1376,26 +1442,7 @@ const [user, setUser] = useState(null);
                                 maxLength={12}
                               />
                             </label>
-                            <label>
-                              Opening Balance Date
-                              <input
-                                value={modal.openingDate || today()}
-                                onChange={(e) => setModal({ ...modal, openingDate: e.target.value })}
-                                type="date"
-                                min="1000-01-01"
-                                max="9999-12-31"
-                              />
-                            </label>
-                            <label className="full">
-                              Opening Balance Note
-                              <textarea
-                                value={modal.openingNote || ""}
-                                onChange={(e) => setModal({ ...modal, openingNote: e.target.value })}
-                                maxLength={500}
-                                rows={2}
-                                placeholder="Reason for opening balance"
-                              />
-                            </label>
+                            <small>Applied before all transactions. Use party notes for any date or reference.</small>
                           </>
                         )}
                       </>
@@ -1433,6 +1480,23 @@ const [user, setUser] = useState(null);
           )}
         </main>
       </div>
+      {!p && <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        {[...nav.slice(0, 4), ["More", "menu"]].map(([name, icon]) => (
+          <button
+            key={name}
+            className={section === name ? "on" : ""}
+            onClick={() => {
+              if (name === "More") setMenu(true);
+              else go(name);
+            }}
+            aria-label={name}
+            aria-current={section === name ? "page" : undefined}
+          >
+            <I name={icon} />
+            <span>{name}</span>
+          </button>
+        ))}
+      </nav>}
     </>
   );
 }
