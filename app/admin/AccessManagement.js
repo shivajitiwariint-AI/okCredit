@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ist, localInput } from "../../lib/access-display";
 import { AppIcon as I } from "../components/AppIcons";
 
@@ -12,6 +12,7 @@ const daysLeft = (u) => u.remainingMs==null ? "—" : (u.remainingMs < 86400000 
 function Badge({status}){ return <span className={"badge access-badge "+statusColor(status)}>{status}</span>; }
 
 export default function AccessManagement({currentUserId}){
+  const dialogRef = useRef(null);
   const [data,setData]=useState({users:[],requests:[],settings:null});
   const [tab,setTab]=useState("All Users");
   const [q,setQ]=useState("");
@@ -42,6 +43,7 @@ export default function AccessManagement({currentUserId}){
   }
   useEffect(()=>{ loadAll(); },[]);
   useEffect(()=>{ if(tab==="Access History") loadHistory(""); },[tab]);
+  useEffect(()=>{ if(modal && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal(); },[modal]);
 
   const counts = useMemo(()=>{
     const users=data.users||[]; const now=Date.now();
@@ -76,7 +78,7 @@ export default function AccessManagement({currentUserId}){
     setForm({action:preset.action||"grant",days:String(preset.days||30),customDays:"",newExpiry:"",reason:"",remarks:"",confirmShorten:false,requestId:preset.requestId||""});
     setModal({user:u});
   }
-  function closeModal(){ if(!busy) setModal(null); }
+  function closeModal(){ if(busy) return; try{ dialogRef.current?.close(); }catch{} setModal(null); }
 
   function computePreview(){
     if(!modal) return null;
@@ -334,10 +336,10 @@ export default function AccessManagement({currentUserId}){
       <div><button className="btn primary" disabled={busy}>{busy?"Saving…":"Save Settings"}</button></div>
     </form>}
 
-    {modal && <dialog open className="admin-dialog" aria-label="Manage access" style={{maxWidth:760}}>
+    {modal && <dialog ref={dialogRef} className="admin-dialog" aria-label="Manage access" style={{maxWidth:760}} onCancel={(e)=>{e.preventDefault(); closeModal();}}>
       <div className="row spread" style={{marginBottom:12}}>
         <h2 style={{margin:0}}>Manage Access</h2>
-        <button className="bare" onClick={closeModal} disabled={busy} aria-label="Close"><I name="x"/></button>
+        <button type="button" className="bare" onClick={closeModal} disabled={busy} aria-label="Close"><I name="x"/></button>
       </div>
       <div className="stack" style={{marginBottom:12}}>
         <div className="admin-form-grid">

@@ -1599,7 +1599,9 @@ input:focus, select:focus, textarea:focus {
   justify-content: center;
 }
 .auth-submit:hover {
-  color: white;
+  background: linear-gradient(115deg, #494cea, #7533dd);
+  color: #fff;
+  filter: brightness(1.06);
 }
 .auth-body .success {
   background: var(--accent-soft);
