@@ -166,7 +166,7 @@ export default function AccessManagement({currentUserId}){
       </div>
     </div>
 
-    <div className="access-cards" style={{marginBottom:18,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10}}>
+    <div className="access-cards" style={{marginBottom:18,display:"grid",gridTemplateColumns:"repeat(9,minmax(0,1fr))",gap:10}}>
       {[
         ["Total Registered Users",counts.total,"All Users"],
         ["Free Trial Users",counts.trial,"Trial Users"],
