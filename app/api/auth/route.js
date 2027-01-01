@@ -146,7 +146,7 @@ export async function POST(req) {
           return fail("Invalid email/mobile or password", 401);
         }
         resetLoginThrottle(ip);
-        if(user.role==="user")await c.execute("UPDATE user_access SET last_login_at=UTC_TIMESTAMP(3) WHERE user_id=?",[user.id]);
+        if(user.role==="user")try{await c.execute("UPDATE user_access SET last_login_at=UTC_TIMESTAMP(3) WHERE user_id=?",[user.id])}catch(e){if(e.code!=="ER_NO_SUCH_TABLE")throw e}
         const res = NextResponse.json({
           ok: true,
           user: {
