@@ -166,7 +166,7 @@ export default function AccessManagement({currentUserId}){
       </div>
     </div>
 
-    <div className="stats access-cards" style={{marginBottom:20,gap:14}}>
+    <div className="access-cards" style={{marginBottom:18,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10}}>
       {[
         ["Total Registered Users",counts.total,"All Users"],
         ["Free Trial Users",counts.trial,"Trial Users"],
@@ -178,9 +178,9 @@ export default function AccessManagement({currentUserId}){
         ["Suspended Users",counts.suspended,"Suspended Users"],
         ["Pending Access Requests",counts.pending,"Access Requests"],
       ].map(([label,val,to])=>(
-        <button key={label} className={"card box"+(activeCard===label?" on":"")} style={{textAlign:"center",cursor:"pointer",padding:"20px 16px",minHeight:110,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10}} onClick={()=>{setActiveCard(label); setTab(to);}}>
-          <strong style={{fontSize:30,lineHeight:1}}>{val}</strong>
-          <div className="muted" style={{fontSize:12,lineHeight:1.35}}>{label}</div>
+        <button key={label} className={"card box"+(activeCard===label?" on":"")} style={{textAlign:"center",cursor:"pointer",padding:"14px 12px",minHeight:88,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8}} onClick={()=>{setActiveCard(label); setTab(to);}}>
+          <strong style={{fontSize:26,lineHeight:1}}>{val}</strong>
+          <div className="muted" style={{fontSize:11,lineHeight:1.3}}>{label}</div>
         </button>
       ))}
     </div>
@@ -227,7 +227,7 @@ export default function AccessManagement({currentUserId}){
                 <td style={{whiteSpace:"nowrap"}}>{fmt(u.lastLogin)}</td>
                 <td><Badge status={u.status}/></td>
                 <td className="actions-cell">
-                  <button className="btn ghost" onClick={()=>openManage(u)}>Manage</button>
+                  <button className="btn primary" style={{padding:"8px 14px",minWidth:88}} onClick={()=>openManage(u)}>Manage</button>
                 </td>
               </tr>
             ))}
