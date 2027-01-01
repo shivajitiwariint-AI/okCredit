@@ -72,6 +72,7 @@ export default function AdminPage() {
   const pendingAccessRef = useRef(0);
   const expiringRef = useRef(0);
   const dialog = useRef(null);
+  const accessDialog = useRef(null);
 
   async function load() {
     try {
@@ -148,6 +149,9 @@ export default function AdminPage() {
   useEffect(() => {
     if (modal && dialog.current && !dialog.current.open) dialog.current.showModal();
   }, [modal]);
+  useEffect(() => {
+    if (manageAccess && accessDialog.current && !accessDialog.current.open) accessDialog.current.showModal();
+  }, [manageAccess]);
 
   function closeModal() {
     if (busy) return;
@@ -784,6 +788,7 @@ export default function AdminPage() {
                               className="admin-icon-btn"
                               aria-label="Manage Access"
                               data-tooltip="Manage Access"
+                              title="Manage Access"
                               onClick={() => {
                                 setManageAccess(account);
                                 setAccessMessage("");
@@ -956,10 +961,10 @@ export default function AdminPage() {
         </main>
       </div>
       {manageAccess && (
-        <dialog ref={dialog} className="admin-dialog" aria-label="Manage access" onCancel={(e) => { e.preventDefault(); setManageAccess(null); }}>
+        <dialog ref={accessDialog} className="admin-dialog" aria-label="Manage access" onCancel={(e) => { e.preventDefault(); try{accessDialog.current?.close();}catch{} setManageAccess(null); }}>
           <div className="row spread" style={{ marginBottom: 18 }}>
             <h2>Manage Access</h2>
-            <button disabled={busy} className="bare" aria-label="Close" onClick={() => setManageAccess(null)}>
+            <button disabled={busy} className="bare" aria-label="Close" onClick={() => { try{accessDialog.current?.close();}catch{} setManageAccess(null); }}>
               <I name="x" />
             </button>
           </div>
@@ -995,7 +1000,7 @@ export default function AdminPage() {
               </label>
             </div>
             <div className="form-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => setManageAccess(null)}>Cancel</button>
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => { try{accessDialog.current?.close();}catch{} setManageAccess(null); }}>Cancel</button>
               <button className="btn primary" disabled={busy}>{busy ? "Saving..." : "Grant/Extend Access"}</button>
             </div>
           </form>

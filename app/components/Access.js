@@ -25,8 +25,8 @@ export function AccessGate({children,restricted=false}){
  set(null);location.replace(v.user.role==="superadmin"?"/admin":blocked?"/access-expired":"/");return;
  }
  fail("");set(v);
- const delay=blocked?15000:Math.min(30000,v.remainingMs);
- timer.current=setTimeout(()=>check(!blocked&&delay===v.remainingMs),delay+10)
+ const delay=blocked?15000:Math.max(5000,Math.min(30000,Number(v.remainingMs)||30000));
+ timer.current=setTimeout(()=>check(false),delay)
  }catch{
  if(seq.current===id){set(null);fail(navigator.onLine?"Unable to verify access. Please retry.":"Reconnect to verify access.");timer.current=setTimeout(()=>check(),15000)}
  }finally{if(seq.current===id)busy(false)}
