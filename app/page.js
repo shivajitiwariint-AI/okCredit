@@ -734,12 +734,18 @@ const user=accessStatus.user;
           >
             <I name="menu" />
           </button>
-          {accessStatus && (accessStatus.status==="TRIAL" || (accessStatus.status!=="EXPIRED" && accessStatus.remainingMs!=null && accessStatus.remainingMs<=7*86400000)) && (
-            <button className="badge" style={{background:"#fff8db",color:"#b7791f",cursor:"pointer",border:"1px solid #f2df9a"}} onClick={() => go("My profile")} title="Access notification">
-              {accessStatus.status==="TRIAL" ? `Free Trial – ${accessStatus.remaining||""} remaining` : `Access expiring soon – ${accessStatus.remaining||""} remaining`}
-            </button>
+          {section !== "My profile" && section !== "Backup & restore" && (
+            <label className="row search">
+              <I name="search" />
+              <input
+                aria-label="Search"
+                type="search"
+                value={query}
+                placeholder={tx ? "Search entries" : "Search name or phone"}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
           )}
-
           <span className="push" />
           <span className="row muted hide">
             <I name="calendar" />
@@ -1058,18 +1064,6 @@ const user=accessStatus.user;
                 </div>
               ) : (
                 <section className="box">
-                  <div className="row spread wrap" style={{gap:12,marginBottom:12}}>
-                    <label className="row search" style={{maxWidth:420,flex:1}}>
-                      <I name="search" />
-                      <input
-                        aria-label="Search"
-                        type="search"
-                        value={query}
-                        placeholder={tx ? "Search entries" : "Search name or phone"}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
-                    </label>
-                  </div>
                   <div className="tabs flex">
                     {filters.map((f) => (
                       <button
