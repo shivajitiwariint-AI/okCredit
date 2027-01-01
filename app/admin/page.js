@@ -56,6 +56,7 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [menu, setMenu] = useState(false);
   const [view, setView] = useState("dashboard");
+  const [accessTab, setAccessTab] = useState("All Users");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: "name", dir: "asc" });
   const [dashboardAccount, setDashboardAccount] = useState(null);
@@ -577,12 +578,12 @@ export default function AdminPage() {
           </div>
           <span className="push" />
           {pendingAccess > 0 && (
-            <span className="badge admin-role super" title="Pending access requests" style={{cursor:"pointer"}} onClick={() => setView("users")}>
+            <span className="badge admin-role super" title="Pending access requests" style={{cursor:"pointer"}} onClick={() => { setAccessTab("Access Requests"); setView("users"); }}>
               {pendingAccess} pending request{pendingAccess>1?"s":""}
             </span>
           )}
           {expiringSoon > 0 && (
-            <span className="badge" title="Accounts expiring within 7 days" style={{cursor:"pointer",background:"#fff8db",color:"#b7791f"}} onClick={() => setView("users")}>
+            <span className="badge" title="Accounts expiring within 7 days" style={{cursor:"pointer",background:"#fff8db",color:"#b7791f"}} onClick={() => { setAccessTab("Expiring Soon"); setView("users"); }}>
               {expiringSoon} expiring soon
             </span>
           )}
@@ -642,7 +643,7 @@ export default function AdminPage() {
                 }}
               />
             ) : view === "users" ? (
-              <AccessManagement currentUserId={user.id} />
+              <AccessManagement currentUserId={user.id} initialTab={accessTab} />
             ) : (
               <>
                 <div className="row spread title">

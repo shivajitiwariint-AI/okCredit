@@ -11,11 +11,11 @@ const daysLeft = (u) => u.remainingMs==null ? "—" : (u.remainingMs < 86400000 
 
 function Badge({status}){ return <span className={"badge access-badge "+statusColor(status)}>{status}</span>; }
 
-export default function AccessManagement({currentUserId}){
+export default function AccessManagement({currentUserId, initialTab="All Users"}){
   const dialogRef = useRef(null);
   const [data,setData]=useState({users:[],requests:[],settings:null});
-  const [tab,setTab]=useState("All Users");
-  const [activeCard,setActiveCard]=useState("Total Registered Users");
+  const [tab,setTab]=useState(initialTab);
+  const [activeCard,setActiveCard]=useState(initialTab==="Access Requests"?"Pending Access Requests":initialTab==="Expiring Soon"?"Expiring Within 7 Days":"Total Registered Users");
   const [q,setQ]=useState("");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -44,6 +44,7 @@ export default function AccessManagement({currentUserId}){
   }
   useEffect(()=>{ loadAll(); },[]);
   useEffect(()=>{ if(tab==="Access History") loadHistory(""); },[tab]);
+  useEffect(()=>{ if(initialTab){ setTab(initialTab); const map={"All Users":"Total Registered Users","Trial Users":"Free Trial Users","Active Users":"Active Users","Expired Users":"Expired Users","Suspended Users":"Suspended Users","Access Requests":"Pending Access Requests","Expiring Soon":"Expiring Within 7 Days"}; setActiveCard(map[initialTab]||""); } },[initialTab]);
   useEffect(()=>{ if(modal && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal(); },[modal]);
 
   const counts = useMemo(()=>{
