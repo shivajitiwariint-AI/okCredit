@@ -178,9 +178,9 @@ export default function AccessManagement({currentUserId}){
         ["Suspended Users",counts.suspended,"Suspended Users"],
         ["Pending Access Requests",counts.pending,"Access Requests"],
       ].map(([label,val,to])=>(
-        <button key={label} className={"card box"+(activeCard===label?" on":"")} style={{textAlign:"left",cursor:"pointer",padding:"18px 18px",minHeight:96}} onClick={()=>{setActiveCard(label); setTab(to);}}>
-          <div className="row muted" style={{fontSize:12,marginBottom:8}}>{label}</div>
-          <strong style={{fontSize:28,lineHeight:1}}>{val}</strong>
+        <button key={label} className={"card box"+(activeCard===label?" on":"")} style={{textAlign:"center",cursor:"pointer",padding:"20px 16px",minHeight:110,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10}} onClick={()=>{setActiveCard(label); setTab(to);}}>
+          <strong style={{fontSize:30,lineHeight:1}}>{val}</strong>
+          <div className="muted" style={{fontSize:12,lineHeight:1.35}}>{label}</div>
         </button>
       ))}
     </div>
