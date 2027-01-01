@@ -15,6 +15,7 @@ export default function AccessManagement({currentUserId}){
   const dialogRef = useRef(null);
   const [data,setData]=useState({users:[],requests:[],settings:null});
   const [tab,setTab]=useState("All Users");
+  const [activeCard,setActiveCard]=useState("Total Registered Users");
   const [q,setQ]=useState("");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -177,7 +178,7 @@ export default function AccessManagement({currentUserId}){
         ["Suspended Users",counts.suspended,"Suspended Users"],
         ["Pending Access Requests",counts.pending,"Access Requests"],
       ].map(([label,val,to])=>(
-        <button key={label} className={"card box"+(tab===to&&label.indexOf("Expiring")<0?" on":"")} style={{textAlign:"left",cursor:"pointer",padding:"18px 18px",minHeight:96}} onClick={()=>setTab(to)}>
+        <button key={label} className={"card box"+(activeCard===label?" on":"")} style={{textAlign:"left",cursor:"pointer",padding:"18px 18px",minHeight:96}} onClick={()=>{setActiveCard(label); setTab(to);}}>
           <div className="row muted" style={{fontSize:12,marginBottom:8}}>{label}</div>
           <strong style={{fontSize:28,lineHeight:1}}>{val}</strong>
         </button>
@@ -186,7 +187,7 @@ export default function AccessManagement({currentUserId}){
 
     <div className="row wrap" style={{gap:10, marginBottom:18}}>
       {TABS.map(t=>(
-        <button key={t} className={"btn "+(tab===t?"primary":"ghost")} style={{padding:"10px 14px"}} onClick={()=>setTab(t)}>
+        <button key={t} className={"btn "+(tab===t?"primary":"ghost")} style={{padding:"10px 14px"}} onClick={()=>{setTab(t); const map={"All Users":"Total Registered Users","Trial Users":"Free Trial Users","Active Users":"Active Users","Expired Users":"Expired Users","Suspended Users":"Suspended Users","Access Requests":"Pending Access Requests"}; setActiveCard(map[t]||"");}}>
           {t}{t==="Access Requests" && counts.pending>0 ? ` (${counts.pending})` : ""}
         </button>
       ))}
