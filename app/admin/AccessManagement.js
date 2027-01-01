@@ -154,16 +154,16 @@ export default function AccessManagement({currentUserId}){
 
   const pendingRequests = (data.requests||[]).filter(r=>r.status==="PENDING");
 
-  return <section id="user-management" className="box" style={{marginTop:16}}>
-    <div className="row spread wrap" style={{gap:12, marginBottom:12}}>
-      <div><h2 style={{margin:0}}>User Management</h2><p className="muted" style={{margin:"4px 0 0"}}>7-day free trial, access grants, requests and history.</p></div>
-      <div className="row" style={{gap:8}}>
+  return <section id="user-management" className="box" style={{marginTop:16,padding:24}}>
+    <div className="row spread wrap" style={{gap:16, marginBottom:20}}>
+      <div><h2 style={{margin:0}}>User Management</h2><p className="muted" style={{margin:"6px 0 0"}}>7-day free trial, access grants, requests and history.</p></div>
+      <div className="row" style={{gap:10,flexWrap:"wrap"}}>
         <button className="btn ghost" onClick={loadAll} disabled={busy||loading}><I name="refreshCw" size={16}/> Refresh</button>
         <button className="btn ghost" onClick={exportExcel}><I name="download" size={16}/> Export Excel</button>
       </div>
     </div>
 
-    <div className="stats" style={{marginBottom:12}}>
+    <div className="stats access-cards" style={{marginBottom:20,gap:14}}>
       {[
         ["Total Registered Users",counts.total,"All Users"],
         ["Free Trial Users",counts.trial,"Trial Users"],
@@ -175,54 +175,55 @@ export default function AccessManagement({currentUserId}){
         ["Suspended Users",counts.suspended,"Suspended Users"],
         ["Pending Access Requests",counts.pending,"Access Requests"],
       ].map(([label,val,to])=>(
-        <button key={label} className={"card box"+(tab===to&&label.indexOf("Expiring")<0?" on":"")} style={{textAlign:"left",cursor:"pointer"}} onClick={()=>setTab(to)}>
-          <div className="row muted" style={{fontSize:12}}>{label}</div>
-          <strong style={{fontSize:24}}>{val}</strong>
+        <button key={label} className={"card box"+(tab===to&&label.indexOf("Expiring")<0?" on":"")} style={{textAlign:"left",cursor:"pointer",padding:"18px 18px",minHeight:96}} onClick={()=>setTab(to)}>
+          <div className="row muted" style={{fontSize:12,marginBottom:8}}>{label}</div>
+          <strong style={{fontSize:28,lineHeight:1}}>{val}</strong>
         </button>
       ))}
     </div>
 
-    <div className="row wrap" style={{gap:8, marginBottom:12}}>
+    <div className="row wrap" style={{gap:10, marginBottom:18}}>
       {TABS.map(t=>(
-        <button key={t} className={"btn "+(tab===t?"primary":"ghost")} onClick={()=>setTab(t)}>
+        <button key={t} className={"btn "+(tab===t?"primary":"ghost")} style={{padding:"10px 14px"}} onClick={()=>setTab(t)}>
           {t}{t==="Access Requests" && counts.pending>0 ? ` (${counts.pending})` : ""}
         </button>
       ))}
     </div>
 
-    {msg && <p role="status" style={{color:"var(--green,#16a34a)",margin:"8px 0"}}>{msg}</p>}
-    {err && <p role="alert" className="error" style={{margin:"8px 0"}}>{err}</p>}
+    {msg && <p role="status" style={{color:"var(--green,#16a34a)",margin:"0 0 14px"}}>{msg}</p>}
+    {err && <p role="alert" className="error" style={{margin:"0 0 14px"}}>{err}</p>}
 
     {(tab!=="Access Requests" && tab!=="Access History" && tab!=="Settings") && <>
-      <div className="row" style={{gap:8, marginBottom:10}}>
-        <label className="admin-search" style={{flex:1}}>
+      <div className="access-toolbar">
+        <label className="admin-search">
           <I name="search" />
           <input aria-label="Search users" type="search" value={q} placeholder="Search name, email, mobile, business" onChange={e=>setQ(e.target.value)} />
         </label>
+        <span className="muted">{filteredUsers.length} user(s)</span>
       </div>
-      <div style={{overflowX:"auto"}}>
-        <table style={{width:"100%",borderCollapse:"collapse",fontSize:14}}>
-          <thead><tr style={{textAlign:"left",borderBottom:"1px solid var(--line,#e5e7eb)"}}>
-            {["#","User Name","Business","Email","Mobile","Registered (IST)","Access Type","Start (IST)","Expiry (IST)","Remaining","Last Login","Status","Actions"].map(h=><th key={h} style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{h}</th>)}
+      <div className="access-table-wrap">
+        <table className="access-table">
+          <thead><tr>
+            {["#","User Name","Business","Email","Mobile","Registered (IST)","Access Type","Start (IST)","Expiry (IST)","Remaining","Last Login","Status","Actions"].map(h=><th key={h}>{h}</th>)}
           </tr></thead>
           <tbody>
-            {loading ? <tr><td colSpan={13} style={{padding:16}} className="muted">Loading…</td></tr>
-            : filteredUsers.length===0 ? <tr><td colSpan={13} style={{padding:16}} className="muted">No users found.</td></tr>
+            {loading ? <tr><td colSpan={13} style={{padding:20}} className="muted">Loading…</td></tr>
+            : filteredUsers.length===0 ? <tr><td colSpan={13} style={{padding:20}} className="muted">No users found.</td></tr>
             : filteredUsers.map((u,i)=>(
-              <tr key={u.id} style={{borderBottom:"1px solid var(--line,#f1f5f9)"}}>
-                <td style={{padding:"8px 6px"}}>{i+1}</td>
-                <td style={{padding:"8px 6px"}}><b>{u.full_name}</b></td>
-                <td style={{padding:"8px 6px"}}>{u.business_name||"—"}</td>
-                <td style={{padding:"8px 6px"}}>{u.email}</td>
-                <td style={{padding:"8px 6px"}}>{u.mobile}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(u.registered)}</td>
-                <td style={{padding:"8px 6px"}}>{u.accessType}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(u.start)}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(u.expiry)}</td>
-                <td style={{padding:"8px 6px"}}>{daysLeft(u)}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(u.lastLogin)}</td>
-                <td style={{padding:"8px 6px"}}><Badge status={u.status}/></td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>
+              <tr key={u.id}>
+                <td className="num">{i+1}</td>
+                <td><b>{u.full_name}</b></td>
+                <td>{u.business_name||"—"}</td>
+                <td>{u.email}</td>
+                <td style={{whiteSpace:"nowrap"}}>{u.mobile}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(u.registered)}</td>
+                <td>{u.accessType}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(u.start)}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(u.expiry)}</td>
+                <td style={{whiteSpace:"nowrap"}}>{daysLeft(u)}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(u.lastLogin)}</td>
+                <td><Badge status={u.status}/></td>
+                <td className="actions-cell">
                   <button className="btn ghost" onClick={()=>openManage(u)}>Manage</button>
                 </td>
               </tr>
@@ -232,27 +233,27 @@ export default function AccessManagement({currentUserId}){
       </div>
     </>}
 
-    {tab==="Access Requests" && <div style={{overflowX:"auto"}}>
-      <table style={{width:"100%",borderCollapse:"collapse",fontSize:14}}>
-        <thead><tr style={{textAlign:"left",borderBottom:"1px solid var(--line,#e5e7eb)"}}>
-          {["Request ID","User","Business","Mobile","Requested Days","Current Expiry","Request Date","Message","Status","Actions"].map(h=><th key={h} style={{padding:"8px 6px"}}>{h}</th>)}
+    {tab==="Access Requests" && <div className="access-table-wrap">
+      <table className="access-table" style={{minWidth:980}}>
+        <thead><tr>
+          {["Request ID","User","Business","Mobile","Requested Days","Current Expiry","Request Date","Message","Status","Actions"].map(h=><th key={h}>{h}</th>)}
         </tr></thead>
         <tbody>
-          {(data.requests||[]).length===0 ? <tr><td colSpan={10} style={{padding:16}} className="muted">No access requests.</td></tr>
+          {(data.requests||[]).length===0 ? <tr><td colSpan={10} style={{padding:20}} className="muted">No access requests.</td></tr>
           : (data.requests||[]).map(r=>{
             const u=data.users.find(x=>x.id===r.user_id);
-            return <tr key={r.id} style={{borderBottom:"1px solid var(--line,#f1f5f9)"}}>
-              <td style={{padding:"8px 6px",fontFamily:"monospace",fontSize:12}}>{String(r.id).slice(0,8)}</td>
-              <td style={{padding:"8px 6px"}}>{u?.full_name||r.user_id}</td>
-              <td style={{padding:"8px 6px"}}>{u?.business_name||"—"}</td>
-              <td style={{padding:"8px 6px"}}>{u?.mobile||"—"}</td>
-              <td style={{padding:"8px 6px"}}>{r.requested_days}</td>
-              <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(u?.expiry)}</td>
-              <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(r.created_at)}</td>
-              <td style={{padding:"8px 6px"}}>{r.message||"—"}</td>
-              <td style={{padding:"8px 6px"}}><Badge status={r.status}/></td>
-              <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>
-                {r.status==="PENDING" ? <div className="row" style={{gap:6}}>
+            return <tr key={r.id}>
+              <td style={{fontFamily:"monospace",fontSize:12}}>{String(r.id).slice(0,8)}</td>
+              <td><b>{u?.full_name||r.user_id}</b></td>
+              <td>{u?.business_name||"—"}</td>
+              <td style={{whiteSpace:"nowrap"}}>{u?.mobile||"—"}</td>
+              <td>{r.requested_days}</td>
+              <td style={{whiteSpace:"nowrap"}}>{fmt(u?.expiry)}</td>
+              <td style={{whiteSpace:"nowrap"}}>{fmt(r.created_at)}</td>
+              <td>{r.message||"—"}</td>
+              <td><Badge status={r.status}/></td>
+              <td className="actions-cell">
+                {r.status==="PENDING" ? <div className="row" style={{gap:8,justifyContent:"flex-end",flexWrap:"wrap"}}>
                   <button className="btn ghost" disabled={!!reqBusy} onClick={()=>openManage(u||{id:r.user_id,full_name:r.user_id,revision:u?.revision}, {action:"approve",days:r.requested_days,requestId:r.id})}>Review</button>
                   <button className="btn ghost" disabled={!!reqBusy} onClick={()=>quickRequestAction(r,"approve")}>{reqBusy===r.id+"approve"?"…":"Approve"}</button>
                   <button className="btn ghost" disabled={!!reqBusy} onClick={()=>quickRequestAction(r,"reject")}>{reqBusy===r.id+"reject"?"…":"Reject"}</button>
@@ -265,28 +266,28 @@ export default function AccessManagement({currentUserId}){
     </div>}
 
     {tab==="Access History" && <div>
-      <div className="row" style={{gap:8,marginBottom:10}}>
+      <div className="row" style={{gap:8,marginBottom:14}}>
         <span className="muted">Showing recent access actions (all users). Use "Manage" on a user for context.</span>
       </div>
-      <div style={{overflowX:"auto"}}>
-        <table style={{width:"100%",borderCollapse:"collapse",fontSize:14}}>
-          <thead><tr style={{textAlign:"left",borderBottom:"1px solid var(--line,#e5e7eb)"}}>
-            {["Time (IST)","User","Action","Previous","New","Prev Expiry","New Expiry","Days","Reason","By"].map(h=><th key={h} style={{padding:"8px 6px"}}>{h}</th>)}
+      <div className="access-table-wrap">
+        <table className="access-table" style={{minWidth:1100}}>
+          <thead><tr>
+            {["Time (IST)","User","Action","Previous","New","Prev Expiry","New Expiry","Days","Reason","By"].map(h=><th key={h}>{h}</th>)}
           </tr></thead>
           <tbody>
-            {history.length===0 ? <tr><td colSpan={10} style={{padding:16}} className="muted">No history.</td></tr>
+            {history.length===0 ? <tr><td colSpan={10} style={{padding:20}} className="muted">No history.</td></tr>
             : history.map(h=>(
-              <tr key={h.id} style={{borderBottom:"1px solid var(--line,#f1f5f9)"}}>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(h.performed_at)}</td>
-                <td style={{padding:"8px 6px"}}>{h.full_name||h.user_id}</td>
-                <td style={{padding:"8px 6px"}}>{h.action_type}</td>
-                <td style={{padding:"8px 6px"}}>{h.previous_status||"—"}</td>
-                <td style={{padding:"8px 6px"}}>{h.new_status||"—"}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(h.previous_expiry)}</td>
-                <td style={{padding:"8px 6px",whiteSpace:"nowrap"}}>{fmt(h.new_expiry)}</td>
-                <td style={{padding:"8px 6px"}}>{h.days_granted ?? "—"}</td>
-                <td style={{padding:"8px 6px"}}>{h.reason||"—"}</td>
-                <td style={{padding:"8px 6px"}}>{h.actor||"—"}</td>
+              <tr key={h.id}>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(h.performed_at)}</td>
+                <td><b>{h.full_name||h.user_id}</b></td>
+                <td>{h.action_type}</td>
+                <td>{h.previous_status||"—"}</td>
+                <td>{h.new_status||"—"}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(h.previous_expiry)}</td>
+                <td style={{whiteSpace:"nowrap"}}>{fmt(h.new_expiry)}</td>
+                <td>{h.days_granted ?? "—"}</td>
+                <td>{h.reason||"—"}</td>
+                <td>{h.actor||"—"}</td>
               </tr>
             ))}
           </tbody>

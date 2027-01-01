@@ -1255,3 +1255,26 @@ body:has(dialog[open]) {
   .account-banner { padding: 12px; }
   .readonly .posting-info { grid-column: 1 / -1; }
 }
+
+/* Access management */
+.access-table-wrap{overflow-x:auto;margin-top:8px;border:1px solid var(--l,#e7eaf2);border-radius:14px;background:#fff}
+.access-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:1180px}
+.access-table th,.access-table td{padding:14px 16px;text-align:left;vertical-align:middle;border-bottom:1px solid #eef1f6}
+.access-table th{font-size:11px;font-weight:700;letter-spacing:.45px;text-transform:uppercase;color:#647089;background:#f8f9fd;white-space:nowrap;position:sticky;top:0}
+.access-table tbody tr:hover{background:#f7f6ff}
+.access-table tbody tr:last-child td{border-bottom:0}
+.access-table .num{width:52px;text-align:center;color:#7b8191}
+.access-table .actions-cell{white-space:nowrap;text-align:right}
+.access-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px}
+.access-badge.orange{background:#fff4e6;color:#c96a00}
+.access-badge.green{background:#eafaf1;color:#1a8a57}
+.access-badge.red{background:#fdebec;color:#d6455d}
+.access-badge.grey{background:#f1f3f6;color:#6b7280}
+.access-badge.amber{background:#fff8db;color:#b7791f}
+.access-cards .card{transition:transform 160ms ease,box-shadow 160ms ease,border-color 160ms ease}
+.access-cards .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(81,69,205,.10);border-color:#d8d3ff}
+.access-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0}
+.access-toolbar .admin-search{max-width:420px;flex:1}
+@media (max-width: 740px){
+  .access-table th,.access-table td{padding:12px 12px}
+}
