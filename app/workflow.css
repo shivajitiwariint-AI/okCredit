@@ -1280,3 +1280,8 @@ body:has(dialog[open]) {
 }
 .access-cards .card.on{background:linear-gradient(180deg,#5b4be0,#4f43c9);border-color:#5b4be0;color:#fff}
 .access-cards .card.on .muted,.access-cards .card.on strong,.access-cards .card.on div{color:#fff}
+.access-cards .card.on{background:linear-gradient(180deg,#5b4be0,#4f43c9)!important;border-color:#5b4be0!important;color:#fff!important}
+.access-cards .card.on *{color:#fff!important}
+.access-cards .card{background:#fff;color:#1f2a44}
+.access-cards .card .muted{color:#647089}
+.access-cards .card strong{color:#1f2a44}
